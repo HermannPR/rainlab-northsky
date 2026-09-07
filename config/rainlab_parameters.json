@@ -1,0 +1,83 @@
+{
+  "schema_version": "rainlab-concept-1.0",
+  "asset_id": "RAINLAB-NORTHSKY-001",
+  "units": "mm",
+  "mode": "DEMO",
+  "hardware_writes_enabled": false,
+  "body": {"size": [800, 600, 800], "base_height": 50},
+  "tank": {
+    "outer_size": [760, 560, 300],
+    "inner_size": [750, 550, 290],
+    "center": [0, 0, 200],
+    "floor_z": 55,
+    "ceiling_z": 345,
+    "initial_h": 200,
+    "pump_cutoff_h": 120,
+    "pump_rearm_h": 150,
+    "main_overflow_h": 250,
+    "backup_overflow_h": 275
+  },
+  "layers": [
+    {"id": "BASE", "z0": 0, "z1": 50},
+    {"id": "TANK", "z0": 50, "z1": 350},
+    {"id": "AIR_FILTER_CHAMBER", "z0": 350, "z1": 390},
+    {"id": "SUPPORT", "z0": 390, "z1": 405},
+    {"id": "DRAIN_CELL", "z0": 405, "z1": 423},
+    {"id": "GEOTEXTILE", "z0": 423, "z1": 425},
+    {"id": "MEDIA", "z0": 425, "z1": 775},
+    {"id": "MULCH", "z0": 775, "z1": 790},
+    {"id": "FREEBOARD", "z0": 790, "z1": 800}
+  ],
+  "root_zone": {"size": [560, 520, 350], "center": [-80, 0, 600]},
+  "service": {"size": [160, 560, 445], "center": [300, 0, 572.5]},
+  "plant": {
+    "cultivar": "Northsky",
+    "count": 1,
+    "collar": [-80, 0, 775],
+    "height_above_media": 600,
+    "canopy_diameter": 900,
+    "biological_geometry_is_illustrative": true
+  },
+  "ec5": {
+    "manufacturer_length_width_thickness": [89, 18, 7],
+    "prong_length": 50,
+    "global_envelope_size": [89, 7, 18],
+    "center": [-160, -60, 625],
+    "long_axis": "+X",
+    "flat_face_plane": "XZ",
+    "cable_standard_length": 5000,
+    "cable_visual_diameter_unverified": 4
+  },
+  "pls": {
+    "model": "OTT PLS standard fixed cable",
+    "interface_assumption": "SDI-12",
+    "range_m": 4,
+    "length": 195,
+    "diameter": 22,
+    "center": [300, 110, 172.5],
+    "axis": "+Z",
+    "demo_reference_z_unverified": 85,
+    "guide_od_id_height": [40, 32, 285],
+    "guide_center": [300, 110, 207.5],
+    "extraction_clear_diameter": 60,
+    "cable_visual_diameter_unverified": 8
+  },
+  "pump": {"envelope_size": [100, 80, 80], "center": [300, -170, 115], "sku": null},
+  "drip": {
+    "ring_center": [-80, 0, 782],
+    "ring_centerline_diameter": 320,
+    "tube_od_id_unverified": [6, 4],
+    "emitter_count": 4,
+    "measured_flow_L_min": null,
+    "demo_flow_L_min": 0.1
+  },
+  "control_demo": {
+    "theta_on": 0.25,
+    "theta_off": 0.35,
+    "pulse_seconds": 120,
+    "soak_seconds": 600,
+    "demo_scenario_dose_limit_L": 2,
+    "accumulated_dose_limit_L": null,
+    "real_operation_commissioned": false
+  }
+}

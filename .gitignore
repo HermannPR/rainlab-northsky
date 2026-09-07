@@ -1,0 +1,18 @@
+# Blender backups and recovery files
+*.blend1
+*.blend2
+*.blend@
+*.blend@*
+
+# Render caches and temporary output
+__pycache__/
+*.pyc
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
