@@ -10,24 +10,33 @@ scene.background = new THREE.Color('#F8F8E8');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.18;
 const pmrem = new THREE.PMREMGenerator(renderer);
 const room = new RoomEnvironment();
 const environment = pmrem.fromScene(room, .04);
 scene.environment = environment.texture;
-scene.environmentIntensity = .7;
+scene.environmentIntensity = .85;
 room.dispose(); pmrem.dispose();
-scene.add(new THREE.HemisphereLight(0xffffff, 0x777968, 1.4));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777968, 1.6));
 const key = new THREE.DirectionalLight(0xfff7ed, 1.8);key.position.set(-3,5,4);scene.add(key);
 const fill = new THREE.DirectionalLight(0xffffff, 1);fill.position.set(3,2,3);scene.add(fill);
 // Ground disc that fades into the page background; keeps the model visually grounded.
 {
   const c=document.createElement('canvas');c.width=c.height=256;
-  const g=c.getContext('2d'),grad=g.createRadialGradient(128,128,30,128,128,128);
-  grad.addColorStop(0,'#E8E8E8');grad.addColorStop(.7,'#F4F4E4');grad.addColorStop(1,'#F8F8E8');
+  const g=c.getContext('2d'),grad=g.createRadialGradient(128,128,36,128,128,128);
+  grad.addColorStop(0,'#C9C9BF');grad.addColorStop(.55,'#E2E2D6');grad.addColorStop(1,'#F8F8E8');
   g.fillStyle=grad;g.fillRect(0,0,256,256);
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(3.2,48),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(3.6,48),new THREE.MeshBasicMaterial({map:tex}));
   floor.rotation.x=-Math.PI/2;floor.position.y=-.004;scene.add(floor);
+  // Soft contact shadow that anchors the model to the floor.
+  const s=document.createElement('canvas');s.width=s.height=256;
+  const sg=s.getContext('2d'),sgrad=sg.createRadialGradient(128,128,20,128,128,128);
+  sgrad.addColorStop(0,'rgba(56,56,56,.16)');sgrad.addColorStop(.6,'rgba(56,56,56,.06)');sgrad.addColorStop(1,'rgba(56,56,56,0)');
+  sg.fillStyle=sgrad;sg.fillRect(0,0,256,256);
+  const stex=new THREE.CanvasTexture(s);stex.colorSpace=THREE.SRGBColorSpace;
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.85,48),new THREE.MeshBasicMaterial({map:stex,transparent:true}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.y=-.002;scene.add(shadow);
 }
 const camera = new THREE.PerspectiveCamera(34, 1, .005, 30);
 const controls = new OrbitControls(camera, canvas);
@@ -130,7 +139,7 @@ async function boot() {
   const response = await fetch('public/presentation.json', {cache:'no-store'});
   if(!response.ok) throw new Error(`Presentation HTTP ${response.status}`);
   const data=await response.json();phases=data.phases;
-  root=(await new GLTFLoader().loadAsync('public/rainlab-northsky.glb?rev=review2')).scene;
+  root=(await new GLTFLoader().loadAsync('public/rainlab-northsky.glb?rev=review3')).scene;
   const palette={bark:0x765031,soil:0x65462e,anthracite:0x343b39,edge:0x535b57,hdpe:0x323934,fabric:0xa19d80,gravel:0x93917d};
   root.traverse(o=>{
     if(!o.isMesh)return;
@@ -151,7 +160,7 @@ async function boot() {
   addNavigation();select(0,{instant:true});$('loading').hidden=true;document.body.dataset.status='ready';
   for(const chapter of data.chapters){
     const article=document.createElement('article');article.className='chapter';
-    const link=document.createElement('a');link.href=`public/${chapter.image}?rev=review2`;link.target='_blank';link.rel='noopener';
+    const link=document.createElement('a');link.href=`public/${chapter.image}?rev=review3`;link.target='_blank';link.rel='noopener';
     const img=document.createElement('img');img.src=link.href;img.alt=chapter.title;img.loading='lazy';link.append(img);
     const text=document.createElement('div');const heading=document.createElement('h3');heading.textContent=chapter.title;
     const p=document.createElement('p');p.textContent=chapter.copy;text.append(heading,p);
