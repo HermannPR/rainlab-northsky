@@ -284,54 +284,54 @@
   ],
   "chapters": [
     {
-      "image": "exterior.png",
+      "image": "web/exterior.jpg",
       "title": "Un módulo, un jardín",
       "copy": "Carcasa gris carbón, follaje verde y materiales orgánicos. La unidad de 800 × 600 × 800 mm reúne cultivo y reserva de agua.",
       "phase": "overview"
     },
     {
-      "image": "cutaway.png",
+      "image": "web/cutaway.jpg",
       "title": "El interior, a la vista",
       "copy": "El corte frontal revela sustrato, grava, drenaje y depósito. La grava es una revisión visual del diseño; no representa un sistema hortícola validado.",
       "phase": "drainage"
     },
     {
-      "image": "hydraulics.png",
+      "image": "web/hydraulics.jpg",
       "title": "El recorrido del agua",
       "copy": "Depósito, bomba, filtro, válvula y anillo de goteo forman el circuito ilustrativo. Las dimensiones de los equipos sin referencia comercial son provisionales.",
       "phase": "pump"
     },
     {
-      "image": "detail.png",
+      "image": "web/detail.jpg",
       "title": "Sensores a su escala",
       "copy": "El EC-5 y el OTT PLS estándar de cable fijo se muestran con sus envolventes documentadas. La instrumentación del prototipo permanece en modo DEMO.",
       "phase": "pls"
     },
     {
-      "image": "exploded.png",
+      "image": "web/exploded.jpg",
       "title": "Acceso y mantenimiento",
       "copy": "El despiece muestra la relación entre tapas, cassette, bomba y sonda. Las posiciones separadas explican el acceso; no son posiciones operativas.",
       "phase": "electronics"
     },
     {
-      "image": "top.png",
+      "image": "web/top.jpg",
       "title": "Distribución en planta",
       "copy": "Cultivo y corredor técnico mantienen espacios independientes dentro de la envolvente exterior.",
       "phase": "overview"
     },
     {
-      "image": "elevation.png",
+      "image": "web/elevation.jpg",
       "title": "Capas y niveles",
       "copy": "Alzado técnico con referencias de altura. Los volúmenes brutos no descuentan los equipos sumergidos.",
       "phase": "tank"
     },
     {
-      "image": "hotel.png",
+      "image": "web/hotel.jpg",
       "title": "Una terraza de hotel",
       "copy": "Propuesta conceptual: módulos repetidos junto a una terraza exterior. Cada unidad conserva su propia planta y depósito, sin una conexión hidráulica común supuesta."
     },
     {
-      "image": "plaza.png",
+      "image": "web/plaza.jpg",
       "title": "Un jardín en la plaza",
       "copy": "Propuesta conceptual: grupos de módulos organizan zonas de descanso en un espacio público, conservando corredores libres entre las agrupaciones."
     }

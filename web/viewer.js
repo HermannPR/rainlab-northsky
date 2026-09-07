@@ -183,7 +183,7 @@ async function boot() {
   const response = await fetch('public/presentation.json', {cache:'no-store'});
   if(!response.ok) throw new Error(`Presentation HTTP ${response.status}`);
   const data=await response.json();phases=data.phases;
-  root=(await new GLTFLoader().loadAsync('public/rainlab-northsky.glb?rev=review3')).scene;
+  root=(await new GLTFLoader().loadAsync('public/rainlab-northsky.glb?rev=review6')).scene;
   const palette={bark:0x765031,soil:0x65462e,anthracite:0x343b39,edge:0x535b57,hdpe:0x323934,fabric:0xa19d80,gravel:0x93917d};
   root.traverse(o=>{
     if(!o.isMesh)return;
@@ -205,7 +205,7 @@ async function boot() {
   addNavigation();select(0,{instant:true});$('loading').hidden=true;document.body.dataset.status='ready';
   for(const chapter of data.chapters){
     const article=document.createElement('article');article.className='chapter';
-    const link=document.createElement('a');link.href=`public/${chapter.image}?rev=review3`;link.target='_blank';link.rel='noopener';
+    const link=document.createElement('a');link.href=`public/${chapter.image}?rev=review6`;link.target='_blank';link.rel='noopener';
     const img=document.createElement('img');img.src=link.href;img.alt=chapter.title;img.loading='lazy';link.append(img);
     const text=document.createElement('div');const heading=document.createElement('h3');heading.textContent=chapter.title;
     const p=document.createElement('p');p.textContent=chapter.copy;text.append(heading,p);
