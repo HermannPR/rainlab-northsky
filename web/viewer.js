@@ -1,0 +1,181 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('scene');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#F8F8E8');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const pmrem = new THREE.PMREMGenerator(renderer);
+const room = new RoomEnvironment();
+const environment = pmrem.fromScene(room, .04);
+scene.environment = environment.texture;
+scene.environmentIntensity = .7;
+room.dispose(); pmrem.dispose();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777968, 1.4));
+const key = new THREE.DirectionalLight(0xfff7ed, 1.8);key.position.set(-3,5,4);scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 1);fill.position.set(3,2,3);scene.add(fill);
+// Ground disc that fades into the page background; keeps the model visually grounded.
+{
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const g=c.getContext('2d'),grad=g.createRadialGradient(128,128,30,128,128,128);
+  grad.addColorStop(0,'#E8E8E8');grad.addColorStop(.7,'#F4F4E4');grad.addColorStop(1,'#F8F8E8');
+  g.fillStyle=grad;g.fillRect(0,0,256,256);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(3.2,48),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-.004;scene.add(floor);
+}
+const camera = new THREE.PerspectiveCamera(34, 1, .005, 30);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.minDistance = .12; controls.maxDistance = 5;
+controls.maxPolarAngle = Math.PI * .49;
+controls.enablePan = false;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const vector = a => new THREE.Vector3(...a);
+let root, phases = [], current = 0, pinned = 0, transition = null, titleTimer, previewTimer;
+const meshes = [], raycaster = new THREE.Raycaster();
+let selected = [], anchor = new THREE.Vector3(), pointerStart = null;
+const base = new Map();
+// Nombre y función de cada pieza enfocable; al hacer clic el título grande muestra el nombre y el texto su función.
+const PARTS = {
+  WATER:['Agua almacenada','El estado DEMO inicia en h = 200 mm: Z de agua 255 mm y 82,50 L brutos. El volumen neto queda pendiente de calibración física.'],
+  TANK_BOTTOM:['Depósito de agua','Almacena el agua filtrada que baja por el cassette. En DEMO contiene 82,50 L brutos.'],
+  GRAVEL_LAYER:['Grava','Capa de grava entre drenaje y sustrato. Es una revisión visual del diseño; no representa un sistema hortícola validado.'],
+  DRAIN_CELL:['Célula drenante','El agua baja por sustrato, geotextil, célula drenante, soporte perforado y cassette extraíble antes de llegar al depósito.'],
+  ROOT_GEOTEXTILE:['Geotextil','Separa el sustrato de la capa drenante y deja pasar el agua sin arrastrar finos.'],
+  ROOT_SUPPORT:['Soporte perforado','Sostiene el sustrato sobre el cassette y deja pasar el agua filtrada.'],
+  RAIN_FILTER_CASSETTE:['Cassette extraíble','Bandeja removible que recoge el agua filtrada antes del depósito; se saca para limpieza.'],
+  PUMP:['Bomba de impulsión','Impulsa el agua a través del filtro y la válvula normalmente cerrada hacia el anillo de goteo.'],
+  IRRIGATION_FILTER:['Filtro de riego','Retiene partículas antes de la válvula para proteger emisores y sondas.'],
+  NC_VALVE:['Válvula normalmente cerrada','Abre el circuito de riego solo cuando la lógica lo ordena; en reposo permanece cerrada.'],
+  DRIP_RING:['Anillo de goteo','Distribuye el agua en la superficie del sustrato, alrededor de la planta.'],
+  DRIP_EMITTER:['Emisor de goteo','Punto de salida del agua sobre el sustrato.'],
+  EC5_HEAD:['Sensor METER EC-5','Mide contenido volumétrico de agua localmente. Envolvente documentada: 89 × 18 × 7 mm, con dos púas de 50 mm.'],
+  EC5_PRONG:['Púas del EC-5','Dos púas de 50 mm miden la humedad del sustrato entre ellas.'],
+  PLS_BODY:['Sensor de nivel OTT PLS','Sonda fija de 22 × 195 mm para nivel hidrostático. La referencia de presión y la variante comercial deben confirmarse.'],
+  OVERFLOW_MAIN_STANDPIPE:['Rebose principal','Inicia geométricamente a h = 250 mm y evacúa el exceso hacia la salida.'],
+  OVERFLOW_BACKUP_STANDPIPE:['Rebose de respaldo','Se mantiene independiente a h = 275 mm por si el principal se obstruye.'],
+  ELECTRONICS:['Caja técnica','Mantiene separados los cables, la alimentación y la referencia atmosférica del PLS. Las dimensiones de esta envolvente son provisionales.'],
+  DESICCANT_BOX:['Desecante','Protege la referencia atmosférica del PLS de la humedad.'],
+};
+function partInfo(name) { const n=name.replace(/^RAINLAB_/,''); for(const [k,v] of Object.entries(PARTS)) if(n===k || n.startsWith(k+'_')) return v; return null; }
+function matches(name, patterns = []) { return patterns.some(p => name === p || name.startsWith(p + '_')); }
+function phaseParts(phase) { return meshes.filter(o => matches(o.name, phase.parts)); }
+function showError(error) { $('loading').hidden = false; $('loading').textContent = 'No se pudo cargar la escena. Recarga para intentar de nuevo.'; console.error(error); document.body.dataset.status = 'error'; }
+function changeTitle(title, copy, immediate = false) {
+  clearTimeout(titleTimer);
+  const update = () => { $('product-title').textContent = title; $('feature-copy').textContent = copy; $('story').classList.remove('fading'); };
+  if(immediate || reduced) update(); else { $('story').classList.add('fading'); titleTimer = setTimeout(update, 180); }
+}
+function destination(o, phase) {
+  const p = base.get(o).clone();
+  for(const move of phase.moves || []) if(matches(o.name, move.parts)) {
+    const delta = vector(move.offset);
+    if(o.parent) delta.applyQuaternion(o.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+    p.add(delta);
+  }
+  return p;
+}
+function select(index, {preview = false, instant = false, part = null} = {}) {
+  if(!root || !phases.length) return;
+  current = (index + phases.length) % phases.length;
+  if(!preview) pinned = current;
+  const phase = phases[current];
+  selected = phaseParts(phase);
+  changeTitle(part?.[0] ?? phase.label, part?.[1] ?? phase.description, instant);
+  $('story-eyebrow').textContent = part ? phase.label : 'RainLab · Diseño modular';
+  $('step-count').textContent = `${String(current+1).padStart(2,'0')} / ${String(phases.length).padStart(2,'0')}`;
+  $('phase-note').textContent = phase.moves?.length ? 'Vista de despiece ilustrativa' : (current ? 'Corte funcional' : 'Vista general');
+  [...$('feature-list').children].forEach((b,i) => { b.classList.toggle('active',i===current); b.setAttribute('aria-pressed',String(i===current)); });
+  // Compute the destination from the complete component, including its exploded position.
+  const starts = meshes.map(o=>o.position.clone());
+  const ends = meshes.map(o=>destination(o,phase));
+  meshes.forEach((o,i)=>{o.position.copy(ends[i]);o.visible=!matches(o.name,phase.hide)&&(!['pls','ec5','pump'].includes(phase.id)||selected.includes(o));});
+  root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3();
+  for(const o of selected) bounds.union(new THREE.Box3().setFromObject(o));
+  const target = bounds.isEmpty() ? vector(phase.target) : bounds.getCenter(new THREE.Vector3());
+  if(current===0) target.copy(vector(phase.target));
+  anchor.copy(target);
+  const size = bounds.isEmpty() ? new THREE.Vector3(.2,.2,.2) : bounds.getSize(new THREE.Vector3());
+  const vfov = THREE.MathUtils.degToRad(camera.fov);
+  const hfov = 2*Math.atan(Math.tan(vfov/2)*camera.aspect);
+  const mobile=camera.aspect<.8;
+  const fit = size.length()*.5 / Math.sin(Math.min(vfov*(mobile?.52:.74),hfov*(mobile?.82:.52))/2);
+  const distance = current===0 ? 3.5 * Math.max(1,.72/camera.aspect) : Math.max(phase.minDistance || .18, fit);
+  const pos = target.clone().add(vector(phase.direction).normalize().multiplyScalar(distance));
+  meshes.forEach((o,i)=>o.position.copy(starts[i])); root.updateMatrixWorld(true);
+  transition={start:performance.now(),duration:instant||reduced?0:1000,starts,ends,from:camera.position.clone(),to:pos,fromTarget:controls.target.clone(),target};
+  controls.enabled=false;
+  document.body.dataset.phase=phase.id;
+}
+function addNavigation() {
+  phases.forEach((phase,index)=>{
+    const b=document.createElement('button');b.textContent=phase.label;
+    b.onclick=()=>{clearTimeout(previewTimer);select(index);$('navigation').classList.remove('open');$('nav-toggle').setAttribute('aria-expanded','false');b.blur();};
+    b.onmouseenter=()=>{clearTimeout(previewTimer);previewTimer=setTimeout(()=>select(index,{preview:true}),220);};
+    b.onmouseleave=()=>clearTimeout(previewTimer);
+    $('feature-list').append(b);
+  });
+  $('navigation').onmouseleave=()=>{clearTimeout(previewTimer);if(current!==pinned)select(pinned,{preview:true});};
+  $('nav-toggle').onclick=()=>{const open=$('navigation').classList.toggle('open');$('nav-toggle').setAttribute('aria-expanded',String(open));};
+  $('prev').onclick=()=>select(pinned-1);$('next').onclick=()=>select(pinned+1);$('reset').onclick=()=>select(0);
+  addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Escape'].includes(e.key)||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('viewer').getBoundingClientRect().bottom<100)return;e.preventDefault();clearTimeout(previewTimer);select(e.key==='Escape'?0:pinned+(e.key==='ArrowRight'?1:-1));});
+}
+async function boot() {
+  const response = await fetch('public/presentation.json', {cache:'no-store'});
+  if(!response.ok) throw new Error(`Presentation HTTP ${response.status}`);
+  const data=await response.json();phases=data.phases;
+  root=(await new GLTFLoader().loadAsync('public/rainlab-northsky.glb?rev=review2')).scene;
+  const palette={bark:0x765031,soil:0x65462e,anthracite:0x343b39,edge:0x535b57,hdpe:0x323934,fabric:0xa19d80,gravel:0x93917d};
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const materials=(Array.isArray(o.material)?o.material:[o.material]).map(source=>{
+      const m=source.clone(),name=m.name.replace('RAINLAB_','').replace(/\.\d+$/,'');
+      if(palette[name]!==undefined)m.color.setHex(palette[name]);
+      m.emissive?.setHex(0);m.metalness=Math.min(m.metalness,.35);m.roughness=Math.max(m.roughness,.55);
+      // A single front-sided water volume: no alpha hash, transmission pass or shadow noise.
+      if(name==='water')return new THREE.MeshStandardMaterial({name:source.name,color:0x518f91,metalness:0,roughness:.38,transparent:true,opacity:.32,depthWrite:false,side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+      return m;
+    });
+    o.material=Array.isArray(o.material)?materials:materials[0];o.castShadow=false;o.receiveShadow=false;
+    if(o.name==='RAINLAB_WATER')o.renderOrder=2;
+    if(o.name.startsWith('RAINLAB_PLS_BAND'))for(const m of materials){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;}
+    meshes.push(o);base.set(o,o.position.clone());
+  });
+  scene.add(root);root.updateMatrixWorld(true);
+  addNavigation();select(0,{instant:true});$('loading').hidden=true;document.body.dataset.status='ready';
+  for(const chapter of data.chapters){
+    const article=document.createElement('article');article.className='chapter';
+    const link=document.createElement('a');link.href=`public/${chapter.image}?rev=review2`;link.target='_blank';link.rel='noopener';
+    const img=document.createElement('img');img.src=link.href;img.alt=chapter.title;img.loading='lazy';link.append(img);
+    const text=document.createElement('div');const heading=document.createElement('h3');heading.textContent=chapter.title;
+    const p=document.createElement('p');p.textContent=chapter.copy;text.append(heading,p);
+    if(chapter.phase){const b=document.createElement('button');b.textContent='Explorar en 3D ↗';b.onclick=()=>{select(phases.findIndex(p=>p.id===chapter.phase));$('viewer').scrollIntoView({behavior:reduced?'instant':'smooth'});};text.append(b);}
+    article.append(link,text);$('renders').append(article);
+  }
+}
+canvas.addEventListener('pointerdown',e=>pointerStart={x:e.clientX,y:e.clientY});
+canvas.addEventListener('pointerup',e=>{
+  if(!root||!pointerStart||Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>5)return;
+  const rect=canvas.getBoundingClientRect();raycaster.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
+  const hit=raycaster.intersectObjects(meshes,false).find(h=>h.object.visible&&h.object.name!=='RAINLAB_WATER');
+  if(hit){const i=phases.findIndex((p,i)=>i>0&&matches(hit.object.name,p.parts));if(i>0)select(i,{part:partInfo(hit.object.name)});}
+});
+controls.addEventListener('start',()=>{transition=null;controls.enabled=true;});
+function resize(){const rect=canvas.parentElement.getBoundingClientRect();renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;const mobile=camera.aspect<.8;camera.setViewOffset(rect.width,rect.height,mobile?0:-rect.width*.19,-rect.height*(mobile?.17:.06),rect.width,rect.height);camera.updateProjectionMatrix();if(root)select(current,{instant:true,preview:true});}
+new ResizeObserver(resize).observe(canvas.parentElement);
+renderer.setAnimationLoop(now=>{
+  if(transition){const t=transition.duration?Math.min(1,(now-transition.start)/transition.duration):1;const e=t*t*(3-2*t);meshes.forEach((o,i)=>o.position.lerpVectors(transition.starts[i],transition.ends[i],e));camera.position.lerpVectors(transition.from,transition.to,e);controls.target.lerpVectors(transition.fromTarget,transition.target,e);if(t===1){transition=null;controls.enabled=true;}}
+  controls.update();
+  const point=anchor.clone().project(camera);const rect=canvas.getBoundingClientRect();
+  $('focus-dot').hidden=current===0||point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
+  $('focus-dot').style.left=`${(point.x*.5+.5)*rect.width}px`;$('focus-dot').style.top=`${(-point.y*.5+.5)*rect.height}px`;
+  renderer.render(scene,camera);
+});
+window.rainlab={select,get state(){return {phase:phases[current]?.id,transition:!!transition,selected:selected.map(o=>o.name),meshCount:meshes.length,camera:camera.position.toArray(),target:controls.target.toArray()};}};
+boot().catch(showError);
