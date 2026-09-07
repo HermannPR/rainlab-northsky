@@ -159,7 +159,7 @@ function select(index, {preview = false, instant = false, part = null} = {}) {
   const hfov = 2*Math.atan(Math.tan(vfov/2)*camera.aspect);
   const mobile=camera.aspect<.8;
   const fit = size.length()*.5 / Math.sin(Math.min(vfov*(mobile?.52:.74),hfov*(mobile?.82:.52))/2);
-  const distance = current===0 ? 3.5 * Math.max(1,.72/camera.aspect) : Math.max(phase.minDistance || .18, fit);
+  const distance = current===0 ? 3.5 * Math.max(1,.72/camera.aspect) : Math.max(phase.minDistance || .18, fit * (phase.fitScale ?? 1));
   const pos = target.clone().add(vector(phase.direction).normalize().multiplyScalar(distance));
   meshes.forEach((o,i)=>o.position.copy(starts[i])); root.updateMatrixWorld(true);
   transition={start:performance.now(),duration:instant||reduced?0:1000,starts,ends,from:camera.position.clone(),to:pos,fromTarget:controls.target.clone(),target};
