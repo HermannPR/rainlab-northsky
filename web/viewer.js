@@ -1,25 +1,48 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#F8F8E8');
+scene.fog = new THREE.Fog(0xF8F8E8, 4, 12);
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
-const pmrem = new THREE.PMREMGenerator(renderer);
-const room = new RoomEnvironment();
-const environment = pmrem.fromScene(room, .04);
-scene.environment = environment.texture;
-scene.environmentIntensity = .85;
-room.dispose(); pmrem.dispose();
+// IBL baked from three softbox panels — sharper highlights than a plain room probe.
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = new THREE.Scene();
+  const softbox = (size,color,intensity,x,y,z) => {
+    const mat = new THREE.MeshBasicMaterial({color:new THREE.Color(color).multiplyScalar(intensity)});
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(size,size), mat);
+    panel.position.set(x,y,z);panel.lookAt(0,.4,0);env.add(panel);
+  };
+  softbox(3.2,[1,.97,.92],1.25, 2.5,2.2,1.5);   // key, warm
+  softbox(4.5,[.72,.84,1],.35, -3,1.6,-1.5);    // fill, cool
+  softbox(2.4,[1,1,1],1.7, .5,3.4,-2.5);        // top highlight
+  softbox(9,[.55,.5,.45],.16, 0,-.6,0);         // dim ground bounce
+  scene.environment = pmrem.fromScene(env,.05).texture;
+  scene.environmentIntensity = .85;
+  pmrem.dispose();
+}
 scene.add(new THREE.HemisphereLight(0xffffff, 0x777968, 1.6));
 const key = new THREE.DirectionalLight(0xfff7ed, 1.8);key.position.set(-3,5,4);scene.add(key);
 const fill = new THREE.DirectionalLight(0xffffff, 1);fill.position.set(3,2,3);scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, .8);rim.position.set(-1.2,3.2,-4);scene.add(rim);
+// Soft shadows from the key light only; skipped on touch devices to protect perf.
+const coarse = matchMedia('(pointer:coarse)').matches;
+renderer.shadowMap.enabled = !coarse;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+key.castShadow = !coarse;
+key.shadow.mapSize.set(1024,1024);
+key.shadow.camera.left=-1.8;key.shadow.camera.right=1.8;key.shadow.camera.top=1.8;key.shadow.camera.bottom=-1.8;
+key.shadow.camera.near=.1;key.shadow.camera.far=12;
+key.shadow.bias=-.0004;key.shadow.normalBias=.02;
+key.target.position.set(0,.4,0);scene.add(key.target);
+key.shadow.camera.updateProjectionMatrix();
 // Ground disc that fades into the page background; keeps the model visually grounded.
 {
   const c=document.createElement('canvas');c.width=c.height=256;
@@ -28,7 +51,7 @@ const fill = new THREE.DirectionalLight(0xffffff, 1);fill.position.set(3,2,3);sc
   g.fillStyle=grad;g.fillRect(0,0,256,256);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3.6,48),new THREE.MeshBasicMaterial({map:tex}));
-  floor.rotation.x=-Math.PI/2;floor.position.y=-.004;scene.add(floor);
+  floor.rotation.x=-Math.PI/2;floor.position.y=-.004;floor.receiveShadow=!coarse;scene.add(floor);
   // Soft contact shadow that anchors the model to the floor.
   const s=document.createElement('canvas');s.width=s.height=256;
   const sg=s.getContext('2d'),sgrad=sg.createRadialGradient(128,128,20,128,128,128);
@@ -45,7 +68,7 @@ controls.maxPolarAngle = Math.PI * .49;
 controls.enablePan = false;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vector = a => new THREE.Vector3(...a);
-let root, phases = [], current = 0, pinned = 0, transition = null, titleTimer, previewTimer;
+let root, phases = [], current = 0, pinned = 0, transition = null, ghostAnim = null, titleTimer, previewTimer;
 const meshes = [], raycaster = new THREE.Raycaster();
 let selected = [], anchor = new THREE.Vector3(), pointerStart = null;
 const base = new Map();
@@ -75,6 +98,16 @@ function partInfo(name) { const n=name.replace(/^RAINLAB_/,''); for(const [k,v] 
 function matches(name, patterns = []) { return patterns.some(p => name === p || name.startsWith(p + '_')); }
 function phaseParts(phase) { return meshes.filter(o => matches(o.name, phase.parts)); }
 function showError(error) { $('loading').hidden = false; $('loading').textContent = 'No se pudo cargar la escena. Recarga para intentar de nuevo.'; console.error(error); document.body.dataset.status = 'error'; }
+function setGhost(mesh, opacity) {
+  const solid = opacity >= 1;
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  for(const m of mats){
+    if(m.transparent !== !solid || m.depthWrite !== solid){ m.transparent = !solid; m.depthWrite = solid; m.needsUpdate = true; }
+    m.opacity = opacity;
+  }
+  mesh.visible = opacity > 0;
+  mesh.castShadow = solid && mesh.name !== 'RAINLAB_WATER';
+}
 function changeTitle(title, copy, immediate = false) {
   clearTimeout(titleTimer);
   const update = () => { $('product-title').textContent = title; $('feature-copy').textContent = copy; $('story').classList.remove('fading'); };
@@ -103,12 +136,23 @@ function select(index, {preview = false, instant = false, part = null} = {}) {
   // Compute the destination from the complete component, including its exploded position.
   const starts = meshes.map(o=>o.position.clone());
   const ends = meshes.map(o=>destination(o,phase));
-  meshes.forEach((o,i)=>{o.position.copy(ends[i]);o.visible=!matches(o.name,phase.hide)&&(!['pls','ec5','pump'].includes(phase.id)||selected.includes(o));});
+  // Isolating phases ghost the rest of the model (opacity fade) instead of hiding it.
+  const isolating=['pls','ec5','pump'].includes(phase.id);
+  const ghostEntries=[];
+  meshes.forEach((o,i)=>{
+    o.position.copy(ends[i]);
+    if(matches(o.name,phase.hide)){o.visible=false;return;}
+    const to=isolating&&!selected.includes(o)?.16:1;
+    const m=Array.isArray(o.material)?o.material[0]:o.material;
+    if(m.opacity!==to||!o.visible)ghostEntries.push({mesh:o,from:m.opacity,to});
+  });
+  if(instant||preview||reduced)for(const e of ghostEntries)setGhost(e.mesh,e.to);
+  else ghostAnim={start:performance.now(),duration:transition?.duration||1000,entries:ghostEntries};
   root.updateMatrixWorld(true);
   const bounds = new THREE.Box3();
   for(const o of selected) bounds.union(new THREE.Box3().setFromObject(o));
   const target = bounds.isEmpty() ? vector(phase.target) : bounds.getCenter(new THREE.Vector3());
-  if(current===0) target.copy(vector(phase.target));
+  if(current===0 || phase.fixedTarget) target.copy(vector(phase.target));
   anchor.copy(target);
   const size = bounds.isEmpty() ? new THREE.Vector3(.2,.2,.2) : bounds.getSize(new THREE.Vector3());
   const vfov = THREE.MathUtils.degToRad(camera.fov);
@@ -147,11 +191,12 @@ async function boot() {
       const m=source.clone(),name=m.name.replace('RAINLAB_','').replace(/\.\d+$/,'');
       if(palette[name]!==undefined)m.color.setHex(palette[name]);
       m.emissive?.setHex(0);m.metalness=Math.min(m.metalness,.35);m.roughness=Math.max(m.roughness,.55);
+      if(['hdpe','anthracite','edge'].includes(name)){m.clearcoat=.5;m.clearcoatRoughness=.25;}
       // A single front-sided water volume: no alpha hash, transmission pass or shadow noise.
       if(name==='water')return new THREE.MeshStandardMaterial({name:source.name,color:0x518f91,metalness:0,roughness:.38,transparent:true,opacity:.32,depthWrite:false,side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
       return m;
     });
-    o.material=Array.isArray(o.material)?materials:materials[0];o.castShadow=false;o.receiveShadow=false;
+    o.material=Array.isArray(o.material)?materials:materials[0];o.castShadow=!coarse&&o.name!=='RAINLAB_WATER';o.receiveShadow=!coarse;
     if(o.name==='RAINLAB_WATER')o.renderOrder=2;
     if(o.name.startsWith('RAINLAB_PLS_BAND'))for(const m of materials){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;}
     meshes.push(o);base.set(o,o.position.clone());
@@ -180,6 +225,7 @@ function resize(){const rect=canvas.parentElement.getBoundingClientRect();render
 new ResizeObserver(resize).observe(canvas.parentElement);
 renderer.setAnimationLoop(now=>{
   if(transition){const t=transition.duration?Math.min(1,(now-transition.start)/transition.duration):1;const e=t*t*(3-2*t);meshes.forEach((o,i)=>o.position.lerpVectors(transition.starts[i],transition.ends[i],e));camera.position.lerpVectors(transition.from,transition.to,e);controls.target.lerpVectors(transition.fromTarget,transition.target,e);if(t===1){transition=null;controls.enabled=true;}}
+  if(ghostAnim){const t=Math.min(1,(now-ghostAnim.start)/ghostAnim.duration);const e=t*t*(3-2*t);for(const en of ghostAnim.entries)setGhost(en.mesh,en.from+(en.to-en.from)*e);if(t===1)ghostAnim=null;}
   controls.update();
   const point=anchor.clone().project(camera);const rect=canvas.getBoundingClientRect();
   $('focus-dot').hidden=current===0||point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
