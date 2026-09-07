@@ -3,6 +3,7 @@ node_modules/
 web/app.js
 web/styles.css
 web/check-viewer.cjs
+web/screenshots.cjs
 web/package.json
 web/package-lock.json
 # Los renders 4K originales de la galería quedan locales (deliverables/);
