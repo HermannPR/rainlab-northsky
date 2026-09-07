@@ -5,8 +5,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#F8F8E8');
-scene.fog = new THREE.Fog(0xF8F8E8, 4, 12);
+// Backdrop escogido por Hermann 2026-09-07: estudio oscuro (carbón) — degradado vertical sutil.
+{
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const g=c.getContext('2d'),bg=g.createLinearGradient(0,0,0,64);
+  bg.addColorStop(0,'#232527');bg.addColorStop(1,'#333537');
+  g.fillStyle=bg;g.fillRect(0,0,64,64);
+  scene.background=new THREE.CanvasTexture(c);scene.background.colorSpace=THREE.SRGBColorSpace;
+  scene.fog=new THREE.Fog(0x333537,4,12);
+}
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -47,7 +54,7 @@ key.shadow.camera.updateProjectionMatrix();
 {
   const c=document.createElement('canvas');c.width=c.height=256;
   const g=c.getContext('2d'),grad=g.createRadialGradient(128,128,36,128,128,128);
-  grad.addColorStop(0,'#C9C9BF');grad.addColorStop(.55,'#E2E2D6');grad.addColorStop(1,'#F8F8E8');
+  grad.addColorStop(0,'#46484A');grad.addColorStop(.55,'#3C3E40');grad.addColorStop(1,'#333537');
   g.fillStyle=grad;g.fillRect(0,0,256,256);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3.6,48),new THREE.MeshBasicMaterial({map:tex}));
@@ -55,7 +62,7 @@ key.shadow.camera.updateProjectionMatrix();
   // Soft contact shadow that anchors the model to the floor.
   const s=document.createElement('canvas');s.width=s.height=256;
   const sg=s.getContext('2d'),sgrad=sg.createRadialGradient(128,128,20,128,128,128);
-  sgrad.addColorStop(0,'rgba(56,56,56,.16)');sgrad.addColorStop(.6,'rgba(56,56,56,.06)');sgrad.addColorStop(1,'rgba(56,56,56,0)');
+  sgrad.addColorStop(0,'rgba(0,0,0,.38)');sgrad.addColorStop(.6,'rgba(0,0,0,.15)');sgrad.addColorStop(1,'rgba(0,0,0,0)');
   sg.fillStyle=sgrad;sg.fillRect(0,0,256,256);
   const stex=new THREE.CanvasTexture(s);stex.colorSpace=THREE.SRGBColorSpace;
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.85,48),new THREE.MeshBasicMaterial({map:stex,transparent:true}));

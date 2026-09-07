@@ -11,8 +11,14 @@ __pycache__/
 *.temp
 .DS_Store
 Thumbs.db
+node_modules/
+test-results/
+playwright-report/
 
 # Local credentials and environment files
 .env
 .env.*
 !.env.example
+
+# Set de capturas local-temporal para el loop de feedback (se suben manualmente y se borran)
+reports/screenshots/
