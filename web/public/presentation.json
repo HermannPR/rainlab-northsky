@@ -213,7 +213,7 @@
             "rows": [
               ["Medidas", "Ø22 × 195 mm / M"],
               ["Montaje", "Z75…270 · centro Z172,5 / D"],
-              ["Variante", "estándar · no hay versión de 222 mm"],
+              ["Variante", "estándar de 195 mm; no se representa la variante enchufable de 222 mm"],
               ["Comunicación", "cable fijo · SDI-12 (supuesto)"]
             ]
           }
@@ -248,7 +248,8 @@
               ["Soporte", "390–405 mm (15 mm)"],
               ["Célula drenante", "405–423 mm (18 mm)"],
               ["Geotextil raíces", "423–425 mm (2 mm)"],
-              ["Sustrato", "425–775 mm (350 mm)"],
+              ["Grava", "425–455 mm (30 mm)"],
+              ["Sustrato", "455–775 mm (320 mm)"],
               ["Corteza", "775–790 mm (15 mm)"],
               ["Borde libre", "790–800 mm (10 mm)"]
             ]
@@ -270,23 +271,29 @@
     {
       "image": "web/arch-hero.jpg",
       "title": "Del objeto al espacio",
-      "copy": "Una infraestructura que también es jardín. El mismo módulo de 800 × 600 × 800 mm se repite sobre una terraza de hotel como gabinete exterior terminado: cada unidad guarda su reserva de agua y su propio drenaje, sin sala técnica ni conexión enterrada entre módulos."
+      "copy": "Una infraestructura que también es jardín. Módulos de 800 × 600 × 800 mm se integran en una terraza como gabinetes exteriores terminados. Cada unidad reúne cultivo, reserva de agua y drenaje. La propuesta no contempla tuberías comunes entre módulos; alimentación y evacuación se resolverán para cada emplazamiento."
     },
     {
       "image": "web/arch-system.jpg",
-      "title": "No es un plantero. Es un sistema.",
-      "copy": "Un módulo cuida un jardín; tres definen una terraza; cinco en línea marcan el ritmo de un atrio. Cada unidad aporta 82,5 L de reserva, su bomba y sus sensores; la instalación se configura en obra, sin tocar los módulos."
+      "title": "Un jardín que crece por módulos",
+      "copy": "Una unidad define un punto verde; una secuencia organiza el espacio. Esta propuesta de cinco módulos muestra cómo acompañar el recorrido de un atrio. Cada unidad conserva su depósito, bomba y sensores; la implantación requiere comprobar asoleamiento, cargas, acceso y servicios."
     },
     {
       "image": "web/arch-impact.jpg",
       "title": "Por qué importa",
-      "copy": "Una superficie vegetal con cabida en la ciudad: capta su propia lluvia, la almacena y la devuelve a la planta. Los módulos se alinean de fábrica y la costura entre unidades queda discreta.",
+      "copy": "Acercar el ciclo del agua a la vida cotidiana: recibir lluvia sobre el cultivo, almacenarla y devolverla a la planta. El encuentro entre gabinetes explora una instalación continua. Es una propuesta de diseño; sus uniones y detalles constructivos aún deben desarrollarse.",
       "verbs": [
-        ["CAPTA", "0,2912 m² de superficie; 10 mm de lluvia = 2,912 L"],
-        ["ALMACENA", "82,5 L brutos; techo del reparto, 103,125 L; reserva útil, 53,625 L"],
-        ["MONITOREA", "EC-5 a 150 mm de profundidad; OTT PLS en el depósito"],
-        ["REUTILIZA", "0,10 L/min ilustrativos; goteo por anillo de 4 emisores"],
-        ["ESCALA", "unidades independientes, sin tubería común entre módulos"]
+        ["CAPTA", "0,2912 m² de cultivo. 10 mm de lluvia: 2,912 L incidentes, antes de pérdidas."],
+        [
+          "ALMACENA",
+          "82,5 L brutos a h = 200 mm. Entre corte y rebose principal: 53,625 L brutos."
+        ],
+        ["MONITOREA", "EC-5 en el sustrato y OTT PLS en el depósito. Lecturas ilustrativas."],
+        [
+          "REUTILIZA",
+          "Goteo mediante 4 emisores. Caudal ilustrativo: 0,10 L/min; pendiente de validación."
+        ],
+        ["ESCALA", "Unidades independientes. Servicios e implantación se definen para cada lugar."]
       ]
     }
   ]
