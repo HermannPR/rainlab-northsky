@@ -83,6 +83,22 @@ const fs = require('fs');
   await page.waitForTimeout(1600);
   await page.screenshot({ path: `${base}/10-gallery.png` });
   console.log('10-gallery');
+  // 11: reboasderos con lluvia (nube + gotas sobre el módulo): se espera para que las gotas estén a media caída
+  await page.evaluate(() => {
+    window.rainlab.select(7);
+    document.getElementById('viewer').scrollIntoView();
+  });
+  await shot('11-overflow-rain', 2600);
+  // 12: galería con scrollytelling — la nube suelta gotas sobre las imágenes, en el lado del texto
+  await page.evaluate(() => {
+    window.rainlab.select(0);
+    const articles = document.querySelectorAll('.chapter');
+    articles[6].scrollIntoView({ block: 'center' });
+  });
+  await page.waitForFunction(() => window.rainlab.scrollyOn, { timeout: 10000 });
+  await page.waitForTimeout(2200);
+  await page.screenshot({ path: `${base}/12-gallery-rain.png` });
+  console.log('12-gallery-rain');
   console.log(JSON.stringify({ errors }));
   await browser.close();
   if (errors.length) process.exitCode = 1;

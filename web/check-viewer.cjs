@@ -59,6 +59,13 @@ const fs = require('fs');
   await page.screenshot({ path: '../reports/web-mobile.png' });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   if (overflow) throw Error('Mobile horizontal overflow');
+  // Galería: ficha de la lámina y scrollytelling (nube + lluvia al lado del texto).
+  await page.evaluate(() => document.getElementById('renders').scrollIntoView());
+  await page.waitForTimeout(800);
+  if (!(await page.evaluate(() => window.rainlab.scrollyOn)))
+    throw Error('Scrollytelling cloud not active over gallery');
+  const fichaCount = await page.locator('.chapter-spec').count();
+  if (fichaCount !== 2) throw Error(`Expected 2 fichas of lámina, got ${fichaCount}`);
   const images = await page
     .locator('.chapter img')
     .evaluateAll((imgs) => imgs.map((i) => ({ src: i.src, complete: i.complete })));

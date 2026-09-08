@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -180,6 +181,78 @@ const leaderDot = new THREE.Sprite(
 leaderDot.renderOrder = 11;
 leaderDot.visible = false;
 scene.add(leaderDot);
+// Lluvia decorativa de la fase rebosaderos: nube blanca sobre el módulo y lluvia acotada al
+// área del cultivo (1 nube fusionada + 1 LineSegments ⇒ 2 draw calls, coste por frame mínimo).
+// Con prefers-reduced-motion se oculta por completo (es animación continua).
+const rain = (() => {
+  const group = new THREE.Group();
+  group.visible = false;
+  const puff = (x, y, z, r, f = 0.55) => {
+    const g = new THREE.SphereGeometry(r, 14, 10);
+    g.scale(1, f, 1);
+    g.translate(x, y, z);
+    return g;
+  };
+  const cloud = new THREE.Mesh(
+    mergeGeometries([
+      puff(0, 0, 0, 0.16),
+      puff(0.21, -0.03, 0.03, 0.11),
+      puff(-0.19, -0.02, 0.05, 0.11),
+      puff(0.07, 0.08, -0.04, 0.1),
+      puff(-0.07, 0.07, -0.06, 0.09),
+      puff(0.12, 0.1, -0.09, 0.07),
+    ]),
+    new THREE.MeshStandardMaterial({ color: 0xf2f4f1, roughness: 1, metalness: 0 }),
+  );
+  cloud.position.y = 1.22;
+  group.add(cloud);
+  const DROPS = 120;
+  const Y0 = 1.1; // base de la nube
+  const Y1 = 0.62; // interior del módulo (el agua cae al área de cultivo)
+  const positions = new Float32Array(DROPS * 6);
+  const line = new THREE.LineSegments(
+    new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({
+      color: 0xb9d6e2,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  line.geometry.setAttribute(
+    'position',
+    new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage),
+  );
+  line.frustumCulled = false;
+  group.add(line);
+  const drops = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const spawn = (d) => {
+    // Zona fija sobre el módulo (0.72 × 0.48 m): ninguna gota cae fuera de la silueta.
+    d.x = rnd(-0.36, 0.36);
+    d.z = rnd(-0.24, 0.24);
+    d.y = Y0 - rnd(0, 0.12);
+    d.speed = rnd(1, 1.8);
+  };
+  for (let i = 0; i < DROPS; i++) spawn((drops[i] = {}));
+  let last = 0;
+  group.update = (now) => {
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+    last = now;
+    group.position.x = Math.sin(now * 0.00028) * 0.09; // deriva lenta de la nube (~13 s por ciclo)
+    for (let i = 0; i < DROPS; i++) {
+      const d = drops[i];
+      d.y -= d.speed * dt;
+      d.x += 0.02 * dt; // ligera deriva del viento
+      if (d.y < Y1) spawn(d);
+      positions.set([d.x, d.y, d.z, d.x, d.y + 0.07 * d.speed, d.z], i * 6);
+    }
+    line.geometry.attributes.position.needsUpdate = true;
+  };
+  return group;
+})();
+scene.add(rain);
 const leaderBase = new THREE.Vector3();
 let leaderEnabled = false;
 const guideParts = () => selected.filter((o) => o.name !== 'RAINLAB_PUMP_POWER_CABLE');
@@ -356,6 +429,12 @@ function select(index, { preview = false, instant = false, part = null, focus = 
   if (!preview) pinned = current;
   const phase = phases[current];
   controls.maxPolarAngle = phase.id === 'overflow' ? Math.PI / 2 : Math.PI * 0.49;
+  // La lluvia solo aparece en la fase rebosaderos (oculta con reduced-motion por ser animación continua).
+  const rainOn = phase.id === 'overflow' && !reduced;
+  if (rain.visible !== rainOn) {
+    rain.visible = rainOn;
+    if (rainOn) rain.position.x = Math.sin(performance.now() * 0.00028) * 0.09;
+  }
   selected = phaseParts(phase);
   const selectedSet = new Set(selected);
   ghostAnim = null;
@@ -408,13 +487,15 @@ function select(index, { preview = false, instant = false, part = null, focus = 
   const distance =
     current === 0
       ? 3.3 * Math.max(1, 0.72 / camera.aspect)
-      : Math.max(
-          phase.minDistance || 0.18,
-          fit *
-            (phase.fitScale ?? 1) *
-            (mobile ? 1.08 : 1) *
-            (phase.id === 'plant' && !mobile ? 1.22 : 1),
-        );
+      : phase.distance // rebosaderos: distancia que deja ver la nube; en móvil se conserva el fit por ancho (~4.1 m)
+        ? phase.distance * (mobile ? 1.55 : 1)
+        : Math.max(
+            phase.minDistance || 0.18,
+            fit *
+              (phase.fitScale ?? 1) *
+              (mobile ? 1.08 : 1) *
+              (phase.id === 'plant' && !mobile ? 1.22 : 1),
+          );
   const pos = target.clone().add(vector(phase.direction).normalize().multiplyScalar(distance));
   meshes.forEach((o, i) => o.position.copy(starts[i]));
   root.updateMatrixWorld(true);
@@ -598,6 +679,36 @@ async function boot() {
     const p = document.createElement('p');
     p.textContent = chapter.copy;
     text.append(heading, p);
+    if (chapter.specs) {
+      const card = document.createElement('div');
+      card.className = 'chapter-spec';
+      const title = document.createElement('h4');
+      title.textContent = 'Ficha de la lámina';
+      card.append(title);
+      for (const sec of chapter.specs.sections) {
+        if (sec.label) {
+          const label = document.createElement('h5');
+          label.textContent = sec.label;
+          card.append(label);
+        }
+        const dl = document.createElement('dl');
+        for (const [term, value] of sec.rows) {
+          const dt = document.createElement('dt');
+          dt.textContent = term;
+          const dd = document.createElement('dd');
+          dd.textContent = value;
+          dl.append(dt, dd);
+        }
+        card.append(dl);
+      }
+      if (chapter.specs.note) {
+        const note = document.createElement('p');
+        note.className = 'chapter-spec-note';
+        note.textContent = chapter.specs.note;
+        card.append(note);
+      }
+      text.append(card);
+    }
     if (chapter.phase) {
       const b = document.createElement('button');
       b.textContent = 'Explorar en 3D →';
@@ -695,6 +806,11 @@ renderer.setAnimationLoop((now) => {
     for (const p of pulseParts) p.m.emissiveIntensity = p.baseInt * p.k * k;
     dirty = true;
   }
+  // Lluvia: se anima solo cuando la fase la muestra (rebosaderos); 2 draw calls, sin tocar el shadow map.
+  if (rain.visible) {
+    rain.update(now);
+    dirty = true;
+  }
   if (!dirty) return;
   dirty = false;
   if (leaderEnabled && selected.length) {
@@ -766,6 +882,12 @@ window.rainlab = {
   get pulseAll() {
     return pulseParts.map((p) => ({ k: p.k, baseInt: p.baseInt, name: p.m.name }));
   },
+  get rainOn() {
+    return rain.visible;
+  },
+  get scrollyOn() {
+    return scrolly.on;
+  },
   get state() {
     return {
       phase: phases[current]?.id,
@@ -791,4 +913,145 @@ window.rainlab = {
     };
   },
 };
+// Scrollytelling de la galería: una nube pequeña suelta gotas con gravedad al pasar sobre las
+// imágenes. La nube se posiciona en el lado del texto de la sección activa —que alterna de
+// lado al hacer scroll— y se desvanece hacia el lado nuevo "poco a poco" según avanza el scroll.
+// Es un canvas 2D (sin WebGL), queda fuera de la vista y se oculta con prefers-reduced-motion.
+const scrolly = (() => {
+  const section = $('documentation');
+  if (reduced)
+    return {
+      get on() {
+        return false;
+      },
+      tick() {},
+    };
+  const canvas = document.createElement('canvas');
+  canvas.className = 'scrolly-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.append(canvas);
+  const ctx = canvas.getContext('2d');
+  const DPR = Math.min(devicePixelRatio || 1, 1.5);
+  let W = 0;
+  let H = 0;
+  let scrollyIn = false;
+  const fit = () => {
+    W = innerWidth;
+    H = innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  };
+  fit();
+  addEventListener('resize', fit);
+  // Columna de texto por capítulo: el centro de su título da el lado "del texto".
+  // La columna solo cambia con el ancho, así que se mide al redimensionar la sección.
+  let articles = [];
+  const measure = () => {
+    articles = [...section.querySelectorAll('.chapter')].map((el) => {
+      const head = el.querySelector('h3');
+      const cr = head.getBoundingClientRect();
+      return { el, textX: cr.left + cr.width / 2 };
+    });
+  };
+  measure();
+  new ResizeObserver(measure).observe(section);
+  const cloud = { x: W * 0.72, y: 0.13, targetX: 0 };
+  const PUFFS = [
+    [0, 2, 30, 0.95],
+    [-27, 8, 21, 0.9],
+    [27, 7, 23, 0.9],
+    [-12, -11, 20, 0.92],
+    [14, -9, 18, 0.92],
+  ];
+  const DROPS = 42;
+  const drops = [];
+  const spawn = (d, k) => {
+    // Viento hacia el lado de la imagen (opuesto al texto), con dispersión de la nube.
+    const dir = W / 2 - cloud.x ? Math.sign(W / 2 - cloud.x) : 1;
+    d.x = cloud.x + k * 62;
+    d.y = cloud.y * H + k * 10;
+    d.vx = dir * (30 + Math.random() * 55) + (Math.random() - 0.5) * 12;
+    d.vy = 70 + Math.random() * 120;
+    d.life = 0;
+  };
+  for (let i = 0; i < DROPS; i++) spawn((drops[i] = {}), i / DROPS - 0.5);
+  const vis = new IntersectionObserver((e) => (scrollyIn = !!e[0].isIntersecting));
+  vis.observe(section);
+  let last = 0;
+  let inView = false;
+  return {
+    get on() {
+      return scrollyIn;
+    },
+    tick(now) {
+      if (!scrollyIn) {
+        if (inView) {
+          ctx.clearRect(0, 0, W, H);
+          inView = false;
+        }
+        return;
+      }
+      inView = true;
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      // Peso por capítulo: cercanía al centro del viewport → la nube se desplaza
+      // de forma continua y smooth al pasar de un capítulo al siguiente.
+      const mid = H / 2;
+      let tx = 0;
+      let tw = 0;
+      for (const a of articles) {
+        const r = a.el.getBoundingClientRect();
+        const w = Math.max(0, 1 - Math.abs(r.top + r.height / 2 - mid) / (H * 0.9));
+        tx += a.textX * w;
+        tw += w;
+      }
+      cloud.targetX = tw ? Math.min(0.82 * W, Math.max(0.18 * W, tx / tw)) : cloud.targetX;
+      cloud.x += (cloud.targetX - cloud.x) * Math.min(1, dt * 2.4);
+      ctx.clearRect(0, 0, W, H);
+      // Nube: cinco esferas suaves con gradiente radial.
+      for (const [dx, dy, r, a] of PUFFS) {
+        const g = ctx.createRadialGradient(
+          cloud.x + dx,
+          cloud.y * H + dy,
+          2,
+          cloud.x + dx,
+          cloud.y * H + dy,
+          r,
+        );
+        g.addColorStop(0, `rgba(255,255,255,${a})`);
+        g.addColorStop(0.55, `rgba(244,246,247,${a * 0.85})`);
+        g.addColorStop(1, 'rgba(230,234,236,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cloud.x + dx, cloud.y * H + dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Gotas: gravedad + viento; mueren y reaparecen al llegar abajo.
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(124,175,206,0.55)';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (const d of drops) {
+        d.life += dt;
+        d.vy += 900 * dt;
+        d.vy = Math.min(d.vy, 950);
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        const reach = H * 0.93;
+        if (d.y > reach || d.life > 9) {
+          spawn(d, Math.random() - 0.5);
+        }
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x - d.vx * 0.03, d.y - d.vy * 0.045);
+      }
+      ctx.stroke();
+    },
+  };
+})();
+const rainLoop = (now) => {
+  scrolly.tick(now);
+  requestAnimationFrame(rainLoop);
+};
+requestAnimationFrame(rainLoop);
 boot().catch(showError);

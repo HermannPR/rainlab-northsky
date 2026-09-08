@@ -272,6 +272,58 @@ p {
   font-size: 12px;
   color: #486838;
 }
+.chapter-spec {
+  margin: 18px 0 6px;
+  padding: 14px 16px;
+  background: rgba(72, 104, 56, 0.07);
+  border-left: 3px solid #486838;
+  border-radius: 2px;
+}
+.chapter-spec h4 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #486838;
+}
+.chapter-spec h5 {
+  margin: 12px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(56, 56, 56, 0.85);
+}
+.chapter-spec dl {
+  display: grid;
+  grid-template-columns: minmax(90px, auto) 1fr;
+  gap: 4px 14px;
+  margin: 0;
+}
+.chapter-spec dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: #486838;
+}
+.chapter-spec dd {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(56, 56, 56, 0.85);
+}
+.chapter-spec-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(56, 56, 56, 0.6);
+}
+.scrolly-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
 footer {
   padding: 30px 7vw;
   border-top: 1px solid #e8e8e8;
@@ -322,9 +374,6 @@ footer {
   .viewer-footer a {
     padding: 8px 12px;
   }
-  .demo {
-    display: none;
-  }
   #feature-list {
     max-height: 35vh;
     overflow: auto;
@@ -352,6 +401,9 @@ footer {
   * {
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  .scrolly-canvas {
+    display: none;
   }
 }
 /* Fondo 3D: estudio oscuro (carbón) — la UI del visor pasa a claro. Solo el overlay del viewer; #documentation y footer quedan en página clara. */

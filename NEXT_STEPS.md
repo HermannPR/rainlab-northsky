@@ -20,6 +20,8 @@ Pulir dos imágenes protagonistas: hotel y plaza con luz, materiales y escala ar
 
 Aceptación: renders legibles a pantalla completa y en miniatura; tipografía y márgenes consistentes; imágenes de galería generadas automáticamente desde los masters para evitar versiones distintas.
 
+Progreso ronda 10: los renders van **sin texto** (las cifras viven en la web); los capítulos de alzado e instrumentación llevan una **ficha de la lámina** HTML y la galería tiene **scrollytelling** de nube + lluvia que sigue el lado del texto al hacer scroll. Pendiente: vídeo corto y lámina PDF; hotel/plaza por pulir.
+
 ## 4. Cerrar publicación y entrega
 
 Verificar la URL pública con navegación, GLB, logo y nueve imágenes. Después: dominio propio, metadatos para compartir, favicon, página de error y revisión de accesibilidad. Automatizar pruebas y previews al integrar cambios. Versionar fuentes y conservar los masters .blend/4K en un respaldo separado con versión identificable.

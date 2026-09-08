@@ -52,6 +52,9 @@ def set_view(view):
     scene.frame_set(1)
     for o in scene.objects:
         visible=o.get('rainlab_owned') and not o.name.startswith('RAINLAB_CONTEXT_') and (o.get('views')=='always' or view in o.get('views','').split())
+        # Revision r10: sheet annotation text stays in the scene (editable) but is never
+        # rendered — the website copy and ficha carry every figure.
+        if o.type=='FONT':visible=False
         o.hide_render=not visible;o.hide_set(not visible)
         if view in ['exterior','cutaway','exploded'] and any(c.name=='RAINLAB_09_DIMENSIONS' for c in o.users_collection):
             o.hide_render=True;o.hide_set(True)

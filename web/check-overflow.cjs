@@ -41,6 +41,7 @@ const path = require('node:path');
       assert(Math.abs(points[0][0] - points[1][0]) > width * 0.12, 'Standpipes overlap');
       for (const [x, y] of points)
         assert(x > 0 && x < width && y > 0 && y < height, 'Standpipe outside viewport');
+      assert(await page.evaluate(() => window.rainlab.rainOn), 'Rain not visible in overflow');
       await page.screenshot({ path: path.join(folder, `overflow-${width}.png`) });
       results.push({
         viewport: [width, height],
@@ -49,6 +50,10 @@ const path = require('node:path');
         standpipes: points,
       });
     }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.evaluate(() => window.rainlab.select(0));
+    await page.waitForTimeout(300);
+    assert(!(await page.evaluate(() => window.rainlab.rainOn)), 'Rain visible outside overflow');
     assert.deepEqual(errors, []);
     fs.writeFileSync(
       path.join(folder, 'checks.json'),

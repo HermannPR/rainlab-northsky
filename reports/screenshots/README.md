@@ -10,13 +10,16 @@ Cada ronda de feedback genera un set de 10 capturas + un `PROMPT.md` de revisió
 |---|---|---|---|
 | `archive/2026-09-07-r5-pulso/` | 2026-09-07 | `e2bf05d` | Set ronda-2 feedback: fondo carbón + fixes ronda-1 (cámara plant, zona texto 8%, leader lines, nav 1 fila, agua .36, overview reframe) + pulso ámbar en piezas aisladas (pump/ec5/pls/drain/tank/overflow/electronics). Aún con `07-part-focus` (premisa del dot) y SIN pulso en planta. |
 | `archive/2026-09-07-r6-pulso-plant/` | 2026-09-07 | `e2bf05d` + fix local | Set para feedback ronda-3 (respondido): pulso ámbar también en Northsky y sustrato (177 piezas STEM/TWIG/MEDIA); `07-part-focus` → `07-pulse-pump`; NUEVA `03-orbit-pulse` (resalte anclado al orbitar); NUEVA `09-mobile-plant`. Incluye su `PROMPT.md` de ronda. |
-| `2026-09-07-r7-pulido/` | 2026-09-07 | parcial (pendiente commit) | Set de PULIDO: planta completa (1843 piezas, hojas/arándanos incl.) con emisión sutil .14; agua azul conservada (ámbar solo sutil); línea líder #9CC47E 2px + punto origen; ghost texto 5%; ec5 fitScale 1.15; menú labels cortos + activo #9CC47E; móvil gap reducido; galería botón verde + contraste + espacios. |
+| `2026-09-07-r7-pulido/` | 2026-09-07 | `b0b6888` | Set de PULIDO (feedback ChatGPT ronda-2): planta completa (1843 piezas, hojas/arándanos incl.) con emisión sutil .14; agua azul conservada (ámbar solo sutil); línea líder #9CC47E 2px + punto origen; ghost texto 5%; ec5 fitScale 1.15; menú labels cortos + activo #9CC47E; móvil gap reducido; galería botón verde + contraste + espacios. |
+| `2026-09-07-r8-connectors/` | 2026-09-07 | `be53d0a` | Set para feedback ronda-3 (parte 2, Codex): corrección de cámaras/encuadres de planta y despieces, guías de ubicación 1.5 px persistentes, agua restaurada tras transiciones, 9 imágenes decodificadas. Auditado en `../code-review-r8.md`. |
+| `2026-09-07-r10-lluvia/` | 2026-09-07 | ronda 10 (en este commit) | Set de 12 capturas (una más que el estándar): lluvia en rebosaderos (`11-overflow-rain`, nube 3D + gotas, 2 draw calls, solo fase overflow) + NUEVA `12-gallery-rain` (scrollytelling: nube y gotas sobre la galería siguiendo el lado del texto al hacer scroll). Los 9 masters se re-renderizaron **sin texto** (hud, tablas, cotas y "DEMO — datos sintéticos" fuera de los renders; las cifras viven en la web); los capítulos de alzado e instrumentación llevan la "Ficha de la lámina" (capas 0–800 mm, EC-5 y OTT PLS). `10-gallery` y `12-gallery-rain` muestran los renders limpios. |
 
 ## Correspondencia ronda-feedback ↔ set
 
 - **Feedback ronda-1** (aplicado en `981cf10` + ronda-5) respondía al set `archive/2026-09-07-r5-pulso/`.
 - **Feedback ronda-2** (aplicado en esta ronda 7, "pulido") respondía al set `archive/2026-09-07-r6-pulso-plant/`.
-- **Feedback ronda-3 (en curso)**: responde al set `2026-09-07-r7-pulido/` — este set busca confirmar: (a) planta completa sin corte + hojas/arándanos conservando color, (b) agua azul, (c) línea verde + punto origen sin confusión con el ámbar, (d) menú 1 línea sin etiquetas partidas, (e) móvil con hueco reducido, (f) galería con botón verde.
+- **Feedback ronda-3 (en curso)**: responde al set `2026-09-07-r7-pulido/` — este set busca confirmar: (a) planta completa sin corte + hojas/arándanos conservando color, (b) agua azul, (c) línea verde + punto origen sin confusión con el ámbar, (d) menú 1 línea sin etiquetas partidas, (e) móvil con hueco reducido, (f) galería con botón verde. La corrección del despliegue de ese feedback es `be53d0a` (r8).
+- **Ronda 10 (este set)**: sin prompt de feedback aún — es el set que se envía a la siguiente ronda de revisión. Responde a dos peticiones directas de Hermann: lluvia en rebosaderos y texto ilegible en la galería + scrollytelling.
 
 ## Cómo generar un set nuevo
 
@@ -24,7 +27,3 @@ Cada ronda de feedback genera un set de 10 capturas + un `PROMPT.md` de revisió
 2. Escribir el `PROMPT.md` nuevo en la raíz (plantilla: cambios, qué se espera ver por imagen, ideas de diseño, resultados esperados).
 3. Mover el set anterior (con su PROMPT.md) a `archive/`.
 4. Actualizar esta tabla y el `.gitignore` (ya NO ignora esta carpeta).
-
-## Ronda 8
-
-Set actual: `2026-09-07-r8-connectors/` (con PROMPT propio). Responde al feedback ronda 3 sobre r7. R7 permanece intacta como comparación. Corrige planta, guías y errores de transiciones/materiales; ver `../code-review-r8.md`.

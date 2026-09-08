@@ -128,8 +128,10 @@
       "label": "Rebosaderos",
       "nav": "Rebosaderos",
       "description": "Dos recorridos independientes limitan la acumulación de agua. Los niveles de inicio de rebose de esta propuesta son 250 y 275 mm sobre el fondo interior.",
-      "target": [0, 0.2, 0],
+      "target": [0, 0.62, 0],
       "direction": [0, 0, 1],
+      "fixedTarget": true,
+      "distance": 2.7,
       "parts": ["RAINLAB_OVERFLOW"],
       "hide": [
         "RAINLAB_WATER",
@@ -140,7 +142,7 @@
         "RAINLAB_BERRY",
         "RAINLAB_CALYX"
       ],
-      "note": "Vista frontal · bomba y vegetación ocultas para ver ambos reboses",
+      "note": "Vista frontal · bomba y vegetación ocultas · lluvia ilustrativa desde la nube",
       "minDistance": 1.1
     },
     {
@@ -182,8 +184,31 @@
     {
       "image": "web/detail.jpg",
       "title": "Sensores a su escala",
-      "copy": "El EC-5 y el OTT PLS estándar de cable fijo se muestran con sus envolventes documentadas. La instrumentación del prototipo permanece en modo DEMO.",
-      "phase": "pls"
+      "copy": "El EC-5 y el OTT PLS estándar de cable fijo se muestran con sus envolventes documentadas. Las cotas de la ficha provienen de las hojas técnicas de cada instrumento.",
+      "phase": "pls",
+      "specs": {
+        "sections": [
+          {
+            "label": "METER EC-5",
+            "rows": [
+              ["Medidas", "89 × 18 × 7 mm / M"],
+              ["Púas", "2 × 50 mm · cable estándar 5 m"],
+              ["Montaje", "eje X · cara plana XZ"],
+              ["Medición", "VWC local · salida analógica"]
+            ]
+          },
+          {
+            "label": "OTT PLS",
+            "rows": [
+              ["Medidas", "Ø22 × 195 mm / M"],
+              ["Montaje", "Z75…270 · centro Z172,5 / D"],
+              ["Variante", "estándar · no hay versión de 222 mm"],
+              ["Comunicación", "cable fijo · SDI-12 (supuesto)"]
+            ]
+          }
+        ],
+        "note": "Detalle ampliado ×2 en escena · cotas del instrumento original. Fuentes: METER EC-5 / OTT PLS Operating Instructions."
+      }
     },
     {
       "image": "web/exploded.jpg",
@@ -201,7 +226,25 @@
       "image": "web/elevation.jpg",
       "title": "Capas y niveles",
       "copy": "Alzado técnico con referencias de altura. Los volúmenes brutos no descuentan los equipos sumergidos.",
-      "phase": "tank"
+      "phase": "tank",
+      "specs": {
+        "sections": [
+          {
+            "rows": [
+              ["Zócalo", "0–50 mm (50 mm)"],
+              ["Depósito", "50–350 mm (300 mm)"],
+              ["Cámara y filtro", "350–390 mm (40 mm)"],
+              ["Soporte", "390–405 mm (15 mm)"],
+              ["Célula drenante", "405–423 mm (18 mm)"],
+              ["Geotextil raíces", "423–425 mm (2 mm)"],
+              ["Sustrato", "425–775 mm (350 mm)"],
+              ["Corteza", "775–790 mm (15 mm)"],
+              ["Borde libre", "790–800 mm (10 mm)"]
+            ]
+          }
+        ],
+        "note": "82,50 L brutos a h200 · reserva bruta 53,625 L entre h120 y h250."
+      }
     },
     {
       "image": "web/hotel.jpg",
