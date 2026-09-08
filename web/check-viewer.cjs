@@ -24,7 +24,7 @@ const fs = require('fs');
   if (await page.evaluate(() => window.rainlab.scrollyOn))
     throw Error('Scrollytelling must be OFF while viewer is at top of page');
   const phases = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 10; i++) {
     await page.evaluate((i) => window.rainlab.select(i), i);
     await page.waitForFunction(() => !window.rainlab.state.transition);
     await page.waitForTimeout(230);
@@ -64,6 +64,18 @@ const fs = require('fs');
   await page.screenshot({ path: '../reports/web-mobile.png' });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   if (overflow) throw Error('Mobile horizontal overflow');
+  // Fase ciclo del agua (r11): entra con cycleOn=true y sale restaurando el sistema.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(() => window.rainlab.select(9));
+  await page.waitForFunction(() => !window.rainlab.state.transition);
+  if ((await page.evaluate(() => window.rainlab.state.phase)) !== 'cycle')
+    throw Error('Cycle phase failed');
+  if (!(await page.evaluate(() => window.rainlab.cycleOn)))
+    throw Error('Cycle animation not visible');
+  await page.evaluate(() => window.rainlab.select(0));
+  await page.waitForFunction(() => !window.rainlab.state.transition);
+  if (await page.evaluate(() => window.rainlab.cycleOn))
+    throw Error('Cycle still visible after exit');
   // Galería: ficha de la lámina y scrollytelling (nube + lluvia al lado del texto).
   await page.evaluate(() => document.getElementById('renders').scrollIntoView());
   await page.waitForTimeout(800);

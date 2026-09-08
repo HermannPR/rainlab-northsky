@@ -272,6 +272,147 @@ const rain = (() => {
   return group;
 })();
 scene.add(rain);
+// Fase "Cómo funciona": el recorrido del agua en bucle sobre el modelo completo
+// (lluvia → sustrato → drenaje → depósito → bomba → goteo). Esquema técnico: las perlas y la
+// ruta se dibujan a través del módulo (depthTest:false, renderOrder 6/7 — por encima del agua,
+// bajo la guía verde). 1 instanced mesh (48 perlas) + 1 Line = 2 draw calls solo en esta fase;
+// no toca el sistema lluvia/nube congelado. Con prefers-reduced-motion la fase es accesible y
+// estática (perlas en pose inicial, sin animación).
+const cycle = (() => {
+  const group = new THREE.Group();
+  group.visible = false;
+  // Puntos de la ruta (mundo, metros, Y-up), anclados al modelo del generador:
+  // bajo el gotero este para cerrar el bucle en la misma columna de infiltración.
+  const P = [
+    [0.08, 0.86, 0], // 0 lluvia en el aire
+    [0.08, 0.775, 0], // 1 superficie del sustrato
+    [0.08, 0.36, 0], // 2 percolación (sustrato → célula drenante 0.414 → cassette 0.3675)
+    [0, 0.14, 0], // 3 entrada al depósito (cerca de la superficie, entre h=90 y 150)
+    [0.3, 0.075, 0.17], // 4 succión de la bomba
+    [0.3, 0.115, 0.17], // 5 cuerpo de la bomba
+    [0.37, 0.15, 0.17], // 6 riser
+    [0.37, 0.535, 0.17], // 7 riser arriba
+    [0.37, 0.535, 0.015], // 8
+    [0.3, 0.535, 0.015], // 9
+    [0.3, 0.63, 0.015], // 10 filtro de riego
+    [0.3, 0.7, 0.015], // 11
+    [0.3, 0.7, -0.05], // 12 válvula NC
+    [0.355, 0.7, -0.05], // 13
+    [0.355, 0.77, -0.05], // 14
+    [0.19, 0.77, -0.05], // 15
+    [0.135, 0.782, -0.05], // 16
+    [0.08, 0.782, 0], // 17 anillo de goteo / gotero este
+    [0.08, 0.775, 0], // 18 goteo al sustrato (cierra el bucle hacia 0)
+  ];
+  const cum = [0];
+  for (let i = 1; i < P.length; i++) {
+    const dx = P[i][0] - P[i - 1][0],
+      dy = P[i][1] - P[i - 1][1],
+      dz = P[i][2] - P[i - 1][2];
+    cum.push(cum[i - 1] + Math.sqrt(dx * dx + dy * dy + dz * dz));
+  }
+  const totalLen = cum[cum.length - 1];
+  const at = (d, out) => {
+    d = Math.max(0, Math.min(totalLen, d));
+    let i = 1;
+    while (i < cum.length - 1 && cum[i] <= d) i++;
+    const s = i >= cum.length ? cum.length - 1 : i;
+    const a = cum[s - 1],
+      seg = cum[s] - a || 1,
+      t = (d - a) / seg;
+    out.set(
+      P[s - 1][0] + (P[s][0] - P[s - 1][0]) * t,
+      P[s - 1][1] + (P[s][1] - P[s - 1][1]) * t,
+      P[s - 1][2] + (P[s][2] - P[s - 1][2]) * t,
+    );
+  };
+  const path = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(P.map((p) => new THREE.Vector3(...p))),
+    new THREE.LineBasicMaterial({
+      color: 0x3f93a8,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+    }),
+  );
+  path.renderOrder = 6;
+  path.frustumCulled = false;
+  group.add(path);
+  const DROPS = 48;
+  const pearls = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.012, 12, 10),
+    new THREE.MeshBasicMaterial({
+      color: 0x5fc4d9,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+    }),
+    DROPS,
+  );
+  pearls.renderOrder = 7;
+  pearls.frustumCulled = false;
+  pearls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  group.add(pearls);
+  // El nivel del agua simula la reserva que sube con la lluvia y baja al bombear
+  // (misma fórmula del generador: scale.y = h/200; y = 0.055 + 0.1·scale.y; reposo h=200).
+  const setWater = (h) => {
+    const w = meshes.find((o) => o.name === 'RAINLAB_WATER');
+    if (w) {
+      w.scale.set(1, h / 200, 1);
+      w.position.y = 0.055 + (h / 200) * 0.1;
+    }
+  };
+  const hAt = (t) =>
+    t < 0.2 ? 70 + (150 - 70) * (t / 0.2)
+    : t < 0.43 ? 150
+    : 150 - (150 - 90) * ((t - 0.43) / 0.57);
+  // Etapas para el subtítulo, por fracción de longitud recorrida.
+  const stages = [
+    [0, cum[1] / totalLen, '1 · Lluvia'],
+    [cum[1] / totalLen, cum[2] / totalLen, '2 · Se infiltra en la base'],
+    [cum[2] / totalLen, cum[4] / totalLen, '3 · Se almacena en el depósito'],
+    [cum[4] / totalLen, 1, '4 · La bomba riega por goteo'],
+  ];
+  const dummy = new THREE.Object3D();
+  let stage = -1;
+  let last = 0;
+  let phaseT = 0;
+  group.begin = () => {
+    setWater(200); // reposo (fase estática si reduced)
+    stage = -1;
+    phaseT = 0;
+    last = reduced ? 0 : performance.now();
+    for (let i = 0; i < DROPS; i++) {
+      at((i / DROPS) * totalLen, dummy.position);
+      dummy.updateMatrix();
+      pearls.setMatrixAt(i, dummy.matrix);
+    }
+    pearls.instanceMatrix.needsUpdate = true;
+  };
+  group.update = (now) => {
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+    last = now;
+    phaseT = (phaseT + dt / 16) % 1; // bucle completo ~16 s
+    for (let i = 0; i < DROPS; i++) {
+      at(((phaseT + i / DROPS) % 1) * totalLen, dummy.position);
+      dummy.updateMatrix();
+      pearls.setMatrixAt(i, dummy.matrix);
+    }
+    pearls.instanceMatrix.needsUpdate = true;
+    setWater(hAt(phaseT));
+    const s = stages.find(([a, b]) => phaseT >= a && phaseT <= b);
+    if (s && s[2] !== stage) {
+      stage = s[2];
+      $('phase-note').textContent = stage;
+    }
+  };
+  return group;
+})();
+scene.add(cycle);
 const leaderBase = new THREE.Vector3();
 let leaderEnabled = false;
 const guideParts = () => selected.filter((o) => o.name !== 'RAINLAB_PUMP_POWER_CABLE');
@@ -453,6 +594,21 @@ function select(index, { preview = false, instant = false, part = null, focus = 
   if (rain.visible !== rainOn) {
     rain.visible = rainOn;
     if (rainOn) rain.position.x = Math.sin(performance.now() * 0.00028) * 0.09;
+  }
+  // Fase "Cómo funciona": el ciclo del agua (accesible y estática con reduced-motion). Al salir
+  // se restaura el agua con su ESCALA antes de capturar `starts` — la transición solo interpola
+  // position, nunca scale, y sin esto el agua quedaba congelada a h≠200 en el resto de fases.
+  const cycleOn = phase.id === 'cycle';
+  if (cycle.visible !== cycleOn) {
+    if (cycleOn) cycle.begin();
+    else {
+      const w = meshes.find((o) => o.name === 'RAINLAB_WATER');
+      if (w) {
+        w.scale.set(1, 1, 1);
+        w.position.y = 0.155;
+      }
+    }
+    cycle.visible = cycleOn;
   }
   selected = phaseParts(phase);
   const selectedSet = new Set(selected);
@@ -830,6 +986,10 @@ renderer.setAnimationLoop((now) => {
     rain.update(now);
     dirty = true;
   }
+  if (cycle.visible && !reduced) {
+    cycle.update(now);
+    dirty = true;
+  }
   if (!dirty) return;
   dirty = false;
   if (leaderEnabled && selected.length) {
@@ -904,6 +1064,9 @@ window.rainlab = {
   get rainOn() {
     return rain.visible;
   },
+  get cycleOn() {
+    return cycle.visible;
+  },
   get scrollyOn() {
     return scrolly.on;
   },
@@ -932,13 +1095,13 @@ window.rainlab = {
     };
   },
 };
-// Scrollytelling de la galería (feedback r10b): la nube y la lluvia están ancladas al capítulo
-// ACTIVO —se posicionan sobre la esquina del image panel que da al texto y las gotas nunca salen
-// del rectángulo de la imagen (zona segura: ni título, ni párrafos, ni ficha, ni CTA). Al cambiar
-// de capítulo la nube se desliza con fundido (~700 ms) y la lluvia desaparece, se reposiciona y
-// reaparece (200 + 350 ms) — nunca se arrastra físicamente por la página. Es un canvas 2D (sin
-// WebGL), solo dibuja cuando la galería está realmente en pantalla y se oculta con
-// prefers-reduced-motion.
+// Scrollytelling de la galería (feedback r10b): la NUBE está anclada al capítulo ACTIVO —se
+// posiciona sobre la esquina del image panel que da al texto. (Las gotas 2D se QUITARON por
+// decisión de Hermann 2026-09-08: «don't do the water drop on the images, maybe it causes lag» —
+// el cloud canvas quedaba corriendo sobre los renders; la nube se conserva.) Al cambiar de
+// capítulo la nube se desliza con fundido (~700 ms) — nunca se arrastra físicamente por la
+// página. Es un canvas 2D (sin WebGL), solo dibuja cuando la galería está realmente en pantalla
+// y se oculta con prefers-reduced-motion.
 const scrolly = (() => {
   const section = $('documentation');
   if (reduced)
@@ -977,6 +1140,7 @@ const scrolly = (() => {
   new ResizeObserver(measure).observe(section);
   // Punto de ancla: esquina del image panel más próxima al texto ("la nube suelta el agua
   // siempre del lado del texto"), calculado en tiempo real porque el lado alterna con el scroll.
+  // (Con la lluvia 2D quitada, la nube es el único elemento dibujado.)
   const anchorOf = (a, img) => {
     const h3 = a.h3.getBoundingClientRect();
     const textOnLeft = h3.left + h3.width / 2 <= img.left + img.width / 2;
@@ -998,16 +1162,7 @@ const scrolly = (() => {
     [11, -7, 14, 0.67],
   ];
   const CLOUD_C = [246, 249, 250]; // blanco roto, no puro
-  const DROPS = 30;
-  const drops = [];
-  const spawn = (d, img) => {
-    d.x = img.left + img.width * (0.12 + Math.random() * 0.76);
-    d.y = img.top + 34 + Math.random() * 28;
-    d.vx = (Math.random() - 0.5) * 20;
-    d.vy = 60 + Math.random() * 90;
-    d.len = 10 + Math.random() * 9;
-  };
-  for (let i = 0; i < DROPS; i++) spawn((drops[i] = {}), { left: 0, right: W, top: 0 });
+  // (Las gotas 2D se eliminaron aquí — decisión de Hermann 2026-09-08 por rendimiento.)
   // La sección se observa con margen negativo: sin esto, un borde que toca exactamente el
   // viewport (rect.top === innerHeight) reporta isIntersecting:true y la lluvia se dibujaba
   // sobre el visor 3D en TODAS las fases (regresión detectada en el set r10).
@@ -1020,7 +1175,6 @@ const scrolly = (() => {
   let anchor = -1; // índice del capítulo activo
   let anchorAt = 0; // instante del último cambio de capítulo
   const SWITCH_MS = 700; // nube: deslizar con fundido
-  let rainedOnce = true;
   let last = 0;
   let inView = false;
   return {
@@ -1065,7 +1219,6 @@ const scrolly = (() => {
         anchorAt = now;
         cloud.fromX = cloud.x;
         cloud.fromY = cloud.y;
-        rainedOnce = false;
       }
       const ac = anchorOf(a, img);
       const t = (now - anchorAt) / SWITCH_MS;
@@ -1078,12 +1231,6 @@ const scrolly = (() => {
       } else {
         cloud.x += (ac.x - cloud.x) * Math.min(1, dt * 3);
         cloud.y += (ac.y - cloud.y) * Math.min(1, dt * 3);
-      }
-      // Lluvia: fade out 200 ms → respawn en la nueva imagen → fade in 350 ms.
-      const rainA = t < 0.29 ? Math.max(0, 1 - t / 0.29) : Math.min(1, (t - 0.29) / 0.5);
-      if (t >= 0.29 && !rainedOnce) {
-        rainedOnce = true;
-        for (const d of drops) spawn(d, img);
       }
       ctx.clearRect(0, 0, W, H);
       // Nube puffs: blancos rotos, semi-transparentes (capa secundaria).
@@ -1104,22 +1251,6 @@ const scrolly = (() => {
         ctx.arc(cloud.x + dx, cloud.y + dy, r, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Gotas: gravedad suave, sin viento transversal; mueren al salir de la imagen o al
-      // tocar su borde inferior → nunca sobre texto, título, ficha o CTA.
-      // Feedback r10c: presencia -15% (capa más secundaria).
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = `rgba(124,175,206,${0.43 * rainA})`;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (const d of drops) {
-        d.vy = Math.min(d.vy + 900 * dt, 950);
-        d.x += d.vx * dt;
-        d.y += d.vy * dt;
-        if (d.y > img.bottom || d.x < img.left - 8 || d.x > img.right + 8) spawn(d, img);
-        ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - d.vx * 0.03, d.y - d.len);
-      }
-      ctx.stroke();
     },
   };
 })();

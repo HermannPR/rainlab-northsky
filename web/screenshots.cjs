@@ -1,9 +1,11 @@
-// Set de 10 capturas para ronda de feedback (enviar a ChatGPT y documentar respuestas en brain).
+// Set de 13 capturas para ronda de feedback (enviar a ChatGPT y documentar respuestas en brain).
 // Uso: node screenshots.cjs [subcarpeta] -> rainlab-northsky/reports/screenshots/<subcarpeta>/*.png
 //   (sin argumento: se escribe en la raíz de reports/screenshots/)
 // Requiere el servidor en 127.0.0.1:4173 (npm run dev / python -m http.server 4173 -d .) y el check-viewer.cjs verde.
 // VERSIÓN 3 (ronda 2 feedback): 03 = órbita con pulso (verifica que el resalte queda anclado al mover la cámara);
 // 07 = antes/después dot→pulso (misma escena que la ronda 1, sin dot); 02/09 incluyen el pulso en planta/northsky.
+// VERSIÓN 4 (rondas 10-11): 10-12 = rendes sin texto, nube goteando, nube sola (gotas 2D fuera por decisión
+// de Hermann 2026-09-08); 13 = fase "Cómo funciona" (ciclo del agua en bucle sobre el modelo).
 const { chromium } = require('@playwright/test');
 const fs = require('fs');
 (async () => {
@@ -89,7 +91,8 @@ const fs = require('fs');
     document.getElementById('viewer').scrollIntoView();
   });
   await shot('11-overflow-rain', 2600);
-  // 12: galería con scrollytelling — la nube suelta gotas sobre las imágenes, en el lado del texto
+  // 12: galería con scrollytelling — la nube en la esquina del image panel, lado del texto
+  // (las gotas 2D se quitaron por decisión de Hermann 2026-09-08: posible lag sobre las imágenes)
   await page.evaluate(() => {
     window.rainlab.select(0);
     const articles = document.querySelectorAll('.chapter');
@@ -97,8 +100,18 @@ const fs = require('fs');
   });
   await page.waitForFunction(() => window.rainlab.scrollyOn, { timeout: 10000 });
   await page.waitForTimeout(2200);
-  await page.screenshot({ path: `${base}/12-gallery-rain.png` });
-  console.log('12-gallery-rain');
+  await page.screenshot({ path: `${base}/12-gallery-cloud.png` });
+  console.log('12-gallery-cloud');
+  // 13: fase "Cómo funciona" — ciclo del agua en bucle sobre el modelo (perlas repartidas por
+  // la ruta gracias al stagger: ~3.5 s entran en la etapa de infiltración (2-3). El stagger no
+  // necesita esperar medio bucle: en cualquier instante hay perlas en TODA la ruta.
+  await page.evaluate(() => {
+    window.rainlab.select(0);
+    document.getElementById('viewer').scrollIntoView();
+  });
+  await page.waitForFunction(() => !window.rainlab.state.transition);
+  await page.evaluate(() => window.rainlab.select(9));
+  await shot('13-cycle-water', 3500);
   console.log(JSON.stringify({ errors }));
   await browser.close();
   if (errors.length) process.exitCode = 1;
