@@ -88,7 +88,7 @@ let pulseParts=[]; // materiales activos: {m, baseEm, baseInt}
 function setPulse(){
   for(const p of pulseParts){p.m.emissive.setHex(p.baseEm);p.m.emissiveIntensity=p.baseInt;}
   pulseParts=[];
-  if(!selected.length||selected.length>60)return; // plant (177 piezas) es la fase completa: no pulsa
+  if(!selected.length)return;
   const seen=new Set();
   for(const o of selected){
     const mats=Array.isArray(o.material)?o.material:[o.material];
