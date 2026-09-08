@@ -1,5 +1,12 @@
 # RainLab Northsky — Revisión ronda 11c (set 2026-09-08-r11c-cycle-final)
 
+> **✔ VEREDICTO (2026-09-08): FINAL REVIEW — VIEWER APPROVED. PASS 01–13 → TODO EL VISOR CONGELADO.**
+> Este set cerró el ciclo: el revisor validó margen/lluvia/jerarquía ("la copa entra completa con aire
+> arriba, Stage 1 comunica entrada de agua sin meter otra nube, Stage 3/4 tienen jerarquía suficiente,
+> ruta visible sin competir") y confirmó que la etapa 1 es una representación **diagramática** coherente
+> con el lenguaje visual — "no intentaría perfeccionar más las partículas". Siguiente fase: **cierre
+> arquitectónico** (NEXT_STEPS §5).
+
 Ronda que responde al **review r11b** del pase visual del ciclo "Cómo funciona".
 Si pase → **congelar también CÓMO FUNCIONA** y, según la recomendación del
 revisor, **parar el visor principal** (el siguiente salto de valor es el cierre
@@ -80,10 +87,17 @@ Importante: la etapa 1 es animación a 16 s/vuelta — cada captura es un instan
   subir desde allí vuelve entero al visor; nunca medio-scroll.
 - 0 regresiones 01–12.
 
-## Si pasa
+## Si pasa → ✅ SÍ PASÓ (2026-09-08)
 
-Congelar la fase "Cómo funciona" (y con ella TODO el visor-web, salvo bugs
-reales). La próxima iteración del revisor (r12…) no debería tocar el visor:
-siguiente salto = **cierre arquitectónico de la página** (NEXT_STEPS §5, ítem 5).
-Hilos §1–4 (modelo Blender, perf, vídeo 15–20 s, lámina PDF, publicación) siguen
-pendientes según hilo de trabajo.
+**FINAL REVIEW — VIEWER APPROVED: PASS 01–13, todo el visor queda CONGELADO
+(entregable bloqueado; no tocar salvo bug real).** El revisor no perfeccionaría
+más las partículas: la etapa 1 es diagramática por diseño. Siguiente fase fuera
+del visor: **cierre arquitectónico / experience closure** (NEXT_STEPS §5):
+"del objeto al espacio" (Contexto → Sistema modular → Impacto), hero con el
+**gabinete carbón terminado** en un entorno real (Vancouver contemporáneo,
+hospitality/semi-interior, luz natural — nunca el frame técnico), progresión
+1 → 3 → sistema modular, impacto (CAPTA/ALMACENA/MONITOREA/REUTILIZA/ESCALA),
+detalle arquitectónico ("buildable"). La página blanca deja de ser solo
+documentación de producto: venderlo como intervención arquitectónica /
+paisajística para Deroose y Vancouver. Hilos §1–4 (modelo Blender, perf,
+vídeo 15–20 s, lámina PDF, publicación) siguen pendientes según hilo de trabajo.
