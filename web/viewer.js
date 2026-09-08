@@ -937,12 +937,19 @@ async function boot() {
         m.metalness = 0.65;
       }
       // A single front-sided water volume: no alpha hash, transmission pass or shadow noise.
-      if (name === 'water')
-        return new THREE.MeshStandardMaterial({
+      // Water v2 (r17, Hermann 2026-09-08): el agua era "losa teal plana". Sin texturas ni
+      // pasadas extra — dos efectos de shader sobre el mismo material:
+      //  • Fresnel: mirando de frente se vuelve MÁS transparente (se ve el interior del
+      //    depósito); rasante refleja el cielo y se densifica, como agua real.
+      //  • Ondulación: 3 frentes de onda analíticos lentos en el plano XZ del mundo; solo
+      //    deforman donde la superficie mira hacia arriba (la cara superior del volumen) —
+      //    las caras laterales quedan planas y sin artefactos.
+      if (name === 'water') {
+        const m = new THREE.MeshStandardMaterial({
           name: source.name,
           color: 0x3d9faa,
           metalness: 0,
-          roughness: 0.38,
+          roughness: 0.32,
           transparent: true,
           opacity: 0.65,
           depthWrite: false,
@@ -951,6 +958,48 @@ async function boot() {
           polygonOffsetFactor: -2,
           polygonOffsetUnits: -2,
         });
+        m.onBeforeCompile = (shader) => {
+          shader.uniforms.uWaterTime = { value: 0 };
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vWaterWorldPos;')
+            .replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\n  vWaterWorldPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+            );
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <common>',
+              '#include <common>\nvarying vec3 vWaterWorldPos;\nuniform float uWaterTime;',
+            )
+            .replace(
+              '#include <normal_fragment_begin>',
+              `#include <normal_fragment_begin>
+{
+  vec3 nWorld = transpose( mat3( viewMatrix ) ) * normal;
+  float top = clamp( dot( normalize( nWorld ), vec3( 0.0, 1.0, 0.0 ) ), 0.0, 1.0 );
+  float px = vWaterWorldPos.x, pz = vWaterWorldPos.z;
+  float p1 = px * 24.0 + pz * 16.0 + uWaterTime * 1.6;
+  float p2 = px * 32.0 - pz * 12.0 + uWaterTime * 1.2;
+  float p3 = ( px + pz ) * 28.0 + uWaterTime * 0.9;
+  float dhx = 0.001 * ( 24.0 * cos( p1 ) + 32.0 * cos( p2 ) ) + 0.0015 * 28.0 * cos( p3 );
+  float dhz = 0.001 * ( 16.0 * cos( p1 ) - 12.0 * cos( p2 ) ) + 0.0015 * 28.0 * cos( p3 );
+  vec3 nW2 = normalize( nWorld - vec3( dhx, 0.0, dhz ) * top );
+  normal = mat3( viewMatrix ) * nW2;
+}`,
+            )
+            .replace(
+              '#include <tonemapping_fragment>',
+              `{
+  float fr = pow( 1.0 - clamp( dot( normalize( normal ), normalize( -vViewPosition ) ), 0.0, 1.0 ), 3.0 );
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 0.60, 0.78, 0.86 ), fr * 0.55 );
+  gl_FragColor.a *= ( 0.72 + 0.6 * fr );
+}
+#include <tonemapping_fragment>`,
+            );
+          waterShader = shader;
+        };
+        return m;
+      }
       return m;
     });
     for (const m of materials)
@@ -1121,6 +1170,7 @@ new ResizeObserver(resize).observe(canvas.parentElement);
 // Render bajo demanda + caché de sombras: si nada cambia no se pinta (audit FPS 2026-09-07).
 let dirty = true;
 let lastNow = null;
+let waterShader = null;
 renderer.setAnimationLoop((now) => {
   // Paso acotado por frame: las animaciones acumulan tiempo — un frame estancado (GC,
   // compilación de shaders al cambiar de material transparente) no salta transiciones ni
@@ -1208,6 +1258,12 @@ renderer.setAnimationLoop((now) => {
   }
   if (cycle.visible && !reduced) {
     cycle.update(now);
+    dirty = true;
+  }
+  // Ondulación del agua (v2): el reloj avanza solo en vivo — con reduced-motion el agua
+  // queda estática como el resto de las animaciones.
+  if (waterShader && !reduced) {
+    waterShader.uniforms.uWaterTime.value = now / 1000;
     dirty = true;
   }
   if (!dirty) return;
