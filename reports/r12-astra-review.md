@@ -19,3 +19,7 @@ Capturas nuevas: screenshots/2026-09-08-r12-astra (1440 y 390 px). Cierre móvil
 3. Desarrollar y validar detalles constructivos/hidráulicos antes de presentar capacidades como garantizadas.
 
 Los maestros Blender y archivos locales anteriores no se alteran ni se incluyen en este cambio.
+
+## Publicación
+
+El primer intento fue bloqueado por Vercel: COMMIT_AUTHOR_REQUIRED, correo heredado hermann@local sin cuenta Git asociada. Se corrige únicamente la identidad Git de este repositorio al correo privado de HermannPR (141986262+HermannPR@users.noreply.github.com), sin reescribir commits anteriores.
