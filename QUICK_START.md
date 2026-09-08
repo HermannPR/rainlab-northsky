@@ -13,7 +13,7 @@ Mantén esa terminal abierta. El visor carga Three.js desde jsDelivr: requiere i
 Flechas izquierda/derecha cambian de fase; arrastrar gira; la rueda acerca; Escape vuelve al conjunto.
 EXPLORAR permite elegir fase. ámbar indica selección; verde une la pieza extraída con su ubicación original.
 El cable negro de la bomba es geometría física, independiente de la guía verde.
-Baja a «Detalles y aplicaciones» para ver los nueve renders y hotel/plaza. Estos son ejemplos conceptuales.
+Baja a «Detalles y aplicaciones» para ver los doce renders, incluidas las tres escenas arquitectónicas (hero, sistema, detalle). Estos son ejemplos conceptuales.
 
 ## Practicar en Blender
 
@@ -33,6 +33,7 @@ Los PNG 4K están en `deliverables/renders/`; los JPEG ligeros de la galería es
 Entrada activa: `web/index.html`, `viewer.js`, `immersive.css`; fases y textos: `web/public/presentation.json`.
 `app.js`, `styles.css` y `hotspots.json` son archivos anteriores sin uso en la entrada activa.
 `refresh_presentation.py` regenera la presentación Blender/GLB/PNG, pero no actualiza los JPEG optimizados automáticamente.
+`render_architectural.py` produce las tres escenas arquitectónicas de la galería (no guarda el `.blend`; `--quick` para iterar, sin argumento = 4K final).
 No uses `export_web.py` ni `render_and_accept.py` antiguos sobre la revisión actual.
 
 Desde `web/`:
