@@ -117,15 +117,18 @@ controls.enableZoom = false;
 canvas.style.touchAction = 'pan-y';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vector = (a) => new THREE.Vector3(...a);
+const ORBIT_SECONDS = 90; // ciclo de cámara: 360° / 90 s — misma velocidad angular que el arco de entrada (12°/3 s)
 let root,
   phases = [],
   current = 0,
   pinned = 0,
   transition = null,
   intro = null,
+  orbit = null,
   ghostAnim = null,
   titleTimer,
-  previewTimer;
+  previewTimer,
+  inviteDismissed = false;
 const meshes = [],
   raycaster = new THREE.Raycaster();
 let selected = [],
@@ -611,6 +614,12 @@ function matches(name, patterns = []) {
 function phaseParts(phase) {
   return meshes.filter((o) => matches(o.name, phase.parts));
 }
+// Invitación a navegar: píldora "Haz clic" visible hasta la primera interacción del usuario
+// (solo se oculta con gestos reales — selects del código, previews y resize no la tapan).
+function dismissInvite() {
+  inviteDismissed = true;
+  $('invite').hidden = true;
+}
 function showError(error) {
   $('loading').hidden = false;
   $('loading').textContent = 'No se pudo cargar la escena. Recarga para intentar de nuevo.';
@@ -662,6 +671,7 @@ function destination(o, phase) {
 function select(index, { preview = false, instant = false, part = null, focus = null } = {}) {
   if (!root || !phases.length) return;
   intro = null;
+  orbit = null;
   current = (index + phases.length) % phases.length;
   if (!preview) pinned = current;
   const phase = phases[current];
@@ -794,6 +804,8 @@ function select(index, { preview = false, instant = false, part = null, focus = 
     to: pos,
     fromTarget: controls.target.clone(),
     target,
+    phase: current,
+    preview: !!preview,
   };
   renderer.shadowMap.needsUpdate = true;
   dirty = true;
@@ -826,9 +838,23 @@ function addNavigation() {
     const open = $('navigation').classList.toggle('open');
     $('nav-toggle').setAttribute('aria-expanded', String(open));
   };
-  $('prev').onclick = () => select(pinned - 1);
-  $('next').onclick = () => select(pinned + 1);
-  $('reset').onclick = () => select(0);
+  $('prev').onclick = () => {
+    dismissInvite();
+    select(pinned - 1);
+  };
+  $('next').onclick = () => {
+    dismissInvite();
+    select(pinned + 1);
+  };
+  $('reset').onclick = () => {
+    dismissInvite();
+    select(0);
+  };
+  const invite = $('invite');
+  invite.onclick = () => {
+    dismissInvite();
+    $('next').click();
+  };
   addEventListener('keydown', (e) => {
     if (
       !['ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key) ||
@@ -837,6 +863,7 @@ function addNavigation() {
     )
       return;
     e.preventDefault();
+    dismissInvite();
     clearTimeout(previewTimer);
     select(e.key === 'Escape' ? 0 : pinned + (e.key === 'ArrowRight' ? 1 : -1));
   });
@@ -962,6 +989,7 @@ async function boot() {
   }
   $('loading').hidden = true;
   document.body.dataset.status = 'ready';
+  if (!inviteDismissed) $('invite').hidden = false;
   for (const chapter of data.chapters) {
     const article = document.createElement('article');
     article.className = 'chapter';
@@ -1064,12 +1092,15 @@ canvas.addEventListener('pointerup', (e) => {
         h.object.name !== 'RAINLAB_WATER',
     );
   if (hit) {
+    dismissInvite();
     const i = phases.findIndex((p, i) => i > 0 && matches(hit.object.name, p.parts));
     if (i > 0) select(i, { part: partInfo(hit.object.name), focus: hit.object.name });
   }
 });
 controls.addEventListener('start', () => {
   intro = null;
+  orbit = null;
+  dismissInvite();
   transition = null;
   controls.enabled = true;
 });
@@ -1094,7 +1125,7 @@ new ResizeObserver(resize).observe(canvas.parentElement);
 // Render bajo demanda + caché de sombras: si nada cambia no se pinta (audit FPS 2026-09-07).
 let dirty = true;
 renderer.setAnimationLoop((now) => {
-  let moved = !!transition || !!ghostAnim || !!intro;
+  let moved = !!transition || !!ghostAnim || !!intro || !!orbit;
   if (transition) {
     const t = transition.duration ? Math.min(1, (now - transition.start) / transition.duration) : 1;
     const e = t * t * (3 - 2 * t);
@@ -1102,8 +1133,17 @@ renderer.setAnimationLoop((now) => {
     camera.position.lerpVectors(transition.from, transition.to, e);
     controls.target.lerpVectors(transition.fromTarget, transition.target, e);
     if (t === 1) {
+      const done = transition;
       transition = null;
       controls.enabled = true;
+      // Volver a "Vista general" re-arma el ciclo de cámara (presentación viva por defecto).
+      if (done.phase === 0 && !done.preview && !reduced && !location.hash) {
+        orbit = {
+          start: now,
+          offset: done.to.clone().sub(done.target),
+          target: done.target.clone(),
+        };
+      }
     }
   }
   if (intro) {
@@ -1114,7 +1154,21 @@ renderer.setAnimationLoop((now) => {
       .applyAxisAngle(THREE.Object3D.DEFAULT_UP, THREE.MathUtils.degToRad(-12 * (1 - ease)))
       .add(intro.target);
     controls.target.copy(intro.target);
-    if (t === 1) intro = null;
+    if (t === 1) {
+      const done = intro;
+      intro = null;
+      // El arco de entrada inaugura el ciclo: la cámara sigue girando y no solo se mueve al inicio.
+      orbit = { start: now, offset: done.offset.clone(), target: done.target.clone() };
+    }
+  }
+  if (orbit) {
+    const a = ((now - orbit.start) / 1000) * (360 / ORBIT_SECONDS);
+    camera.position
+      .copy(orbit.offset)
+      .applyAxisAngle(THREE.Object3D.DEFAULT_UP, THREE.MathUtils.degToRad(a))
+      .add(orbit.target);
+    controls.target.copy(orbit.target);
+    moved = true;
   }
   if (ghostAnim) {
     const t = Math.min(1, (now - ghostAnim.start) / ghostAnim.duration);
@@ -1237,6 +1291,7 @@ window.rainlab = {
       phase: phases[current]?.id,
       transition: !!transition,
       intro: !!intro,
+      orbit: !!orbit,
       selected: selected.map((o) => o.name),
       meshCount: meshes.length,
       pulse: pulseParts.length > 0,

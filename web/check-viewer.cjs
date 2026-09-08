@@ -97,7 +97,7 @@ const fs = require('fs');
   if (!(await page.evaluate(() => window.scrollY === 0)))
     throw Error('Page did not start at top on entry');
   await page.mouse.move(280, 450);
-  const cameraBeforeWheel = await page.evaluate(() => window.rainlab.state.camera);
+  const before = await page.evaluate(() => window.rainlab.state);
   await page.mouse.wheel(0, 30);
   await page.waitForFunction(
     () => Math.abs(window.scrollY - document.getElementById('documentation').offsetTop) < 4,
@@ -115,9 +115,15 @@ const fs = require('fs');
     null,
     { timeout: 4000 },
   );
-  const cameraAfterWheel = await page.evaluate(() => window.rainlab.state.camera);
-  if (cameraBeforeWheel.some((v, i) => Math.abs(v - cameraAfterWheel[i]) > 0.00001))
+  const after = await page.evaluate(() => window.rainlab.state);
+  const distBefore = Math.hypot(...before.camera.map((v, i) => v - before.target[i]));
+  const distAfter = Math.hypot(...after.camera.map((v, i) => v - after.target[i]));
+  // La rueda no controla la cámara 3D: el cíclico de cámara puede girar, pero ni el
+  // encuadre (distancia) ni el target cambian por un wheel.
+  if (Math.abs(distBefore - distAfter) > 1e-3)
     throw Error('Wheel zoomed the 3D camera');
+  if (before.target.some((v, i) => Math.abs(v - after.target[i]) > 1e-6))
+    throw Error('Wheel moved the camera target');
   await page.waitForTimeout(800);
   await page.mouse.wheel(0, -30);
   await page.waitForFunction(() => window.scrollY <= 4, null, { timeout: 6000 });
