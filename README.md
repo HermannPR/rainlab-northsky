@@ -1,5 +1,9 @@
 # RainLab Northsky
 
+Presentación pública: https://rainlab-northsky.vercel.app/
+
+Próximos pasos de acabado: `NEXT_STEPS.md`.
+
 Repositorio de trabajo para construir y verificar un modelo digital paramétrico e interactivo de RainLab Northsky en Blender.
 
 La entrega principal prevista es `RainLab_Northsky_v1.blend`. La escena representa un módulo conceptual de captación pluvial y riego por goteo para una planta de arándano Northsky. Las cotas son una propuesta de diseño y no constituyen planos aprobados para fabricación.

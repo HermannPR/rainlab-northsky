@@ -355,6 +355,7 @@ function select(index, { preview = false, instant = false, part = null, focus = 
   current = (index + phases.length) % phases.length;
   if (!preview) pinned = current;
   const phase = phases[current];
+  controls.maxPolarAngle = phase.id === 'overflow' ? Math.PI / 2 : Math.PI * 0.49;
   selected = phaseParts(phase);
   const selectedSet = new Set(selected);
   ghostAnim = null;
@@ -362,11 +363,13 @@ function select(index, { preview = false, instant = false, part = null, focus = 
   $('story-eyebrow').textContent = part ? phase.label : 'RainLab · Diseño modular';
   $('step-count').textContent =
     `${String(current + 1).padStart(2, '0')} / ${String(phases.length).padStart(2, '0')}`;
-  $('phase-note').textContent = phase.moves?.length
-    ? 'Vista de despiece ilustrativa'
-    : current
-      ? 'Corte funcional'
-      : 'Vista general';
+  $('phase-note').textContent =
+    phase.note ??
+    (phase.moves?.length
+      ? 'Vista de despiece ilustrativa'
+      : current
+        ? 'Corte funcional'
+        : 'Vista general');
   [...$('feature-list').children].forEach((b, i) => {
     b.classList.toggle('active', i === current);
     b.setAttribute('aria-pressed', String(i === current));

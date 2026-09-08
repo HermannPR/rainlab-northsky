@@ -12,7 +12,9 @@ const fs = require('node:fs');
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+    await page.goto(process.env.RAINLAB_URL || 'http://127.0.0.1:4173/', {
+      waitUntil: 'networkidle',
+    });
     await page.waitForFunction(() => document.body.dataset.status === 'ready');
     const settle = () =>
       page.waitForFunction(

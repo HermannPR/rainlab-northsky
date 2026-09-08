@@ -1,6 +1,6 @@
 # Mostrar y usar RainLab
 
-Abre http://127.0.0.1:4173/ en este equipo. Recarga con Ctrl+F5 si ves una versión anterior.
+Abre https://rainlab-northsky.vercel.app/ para mostrarlo desde cualquier equipo. La versión local está en http://127.0.0.1:4173/. Recarga con Ctrl+F5 si ves una versión anterior.
 
 Si el servidor está detenido, desde la carpeta del proyecto:
 
@@ -47,4 +47,4 @@ npm run perf
 
 Playwright necesita Chromium instalado (`npx playwright install chromium`). El servidor debe estar activo.
 `npm run perf` mide cadencia de requestAnimationFrame y recursos; no equivale a FPS dibujados ni rendimiento de tu GPU.
-La configuración Vercel sirve `web/` desde la raíz; todavía falta verificar un despliegue real.
+Vercel sirve `web/` desde la raíz. Producción desplegada y probada: https://rainlab-northsky.vercel.app/.

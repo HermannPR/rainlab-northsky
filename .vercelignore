@@ -4,6 +4,7 @@ web/app.js
 web/styles.css
 web/check-viewer.cjs
 web/check-review.cjs
+web/check-overflow.cjs
 web/screenshots.cjs
 web/perf-audit.cjs
 web/package.json
@@ -12,6 +13,8 @@ web/package-lock.json
 # en web se sirven las copias optimizadas public/web/*.jpg.
 web/public/*.png
 !web/public/logo.png
+web/public/hotspots.json
+web/public/logo.jpg
 scripts/
 tools/
 setup/

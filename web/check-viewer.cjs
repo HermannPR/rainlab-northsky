@@ -13,7 +13,9 @@ const fs = require('fs');
   });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await page.goto(process.env.RAINLAB_URL || 'http://127.0.0.1:4173/', {
+    waitUntil: 'networkidle',
+  });
   await page.waitForFunction(() => document.body.dataset.status === 'ready', { timeout: 60000 });
   await page.waitForFunction(() => !window.rainlab.state.transition);
   const phases = [];

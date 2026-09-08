@@ -129,9 +129,18 @@
       "nav": "Rebosaderos",
       "description": "Dos recorridos independientes limitan la acumulación de agua. Los niveles de inicio de rebose de esta propuesta son 250 y 275 mm sobre el fondo interior.",
       "target": [0, 0.2, 0],
-      "direction": [0.6, 0.7, 1],
+      "direction": [0, 0, 1],
       "parts": ["RAINLAB_OVERFLOW"],
-      "hide": ["RAINLAB_WATER"],
+      "hide": [
+        "RAINLAB_WATER",
+        "RAINLAB_PUMP",
+        "RAINLAB_STEM",
+        "RAINLAB_TWIG",
+        "RAINLAB_LEAF",
+        "RAINLAB_BERRY",
+        "RAINLAB_CALYX"
+      ],
+      "note": "Vista frontal · bomba y vegetación ocultas para ver ambos reboses",
       "minDistance": 1.1
     },
     {
