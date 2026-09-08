@@ -168,7 +168,7 @@
       "description": "El recorrido del agua en bucle: lluvia, infiltración, drenaje, depósito, bomba y goteo.",
       "target": [0, 0.42, 0.03],
       "direction": [0.6, 0.45, 1],
-      "distance": 2.8,
+      "distance": 3.0,
       "fixedTarget": true,
       "note": "El ciclo del agua, en bucle: lluvia → sustrato → drenaje → depósito → bomba → goteo"
     }

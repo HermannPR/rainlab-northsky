@@ -326,12 +326,28 @@ const cycle = (() => {
       P[s - 1][2] + (P[s][2] - P[s - 1][2]) * t,
     );
   };
+  // Ruta muestreada densamente: la intensidad por vértice (grayscale × color teal)
+  // marca el tramo de la etapa activa, sin ocultar el resto del recorrido.
+  const NSAMP = 240;
+  const lineCol = new Float32Array(NSAMP * 3).fill(0.35);
+  const tmpV = new THREE.Vector3();
+  const lineGeo = new THREE.BufferGeometry();
+  const linePos = new Float32Array(NSAMP * 3);
+  for (let s = 0; s < NSAMP; s++) {
+    at((s / (NSAMP - 1)) * totalLen, tmpV);
+    linePos[s * 3] = tmpV.x;
+    linePos[s * 3 + 1] = tmpV.y;
+    linePos[s * 3 + 2] = tmpV.z;
+  }
+  lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+  lineGeo.setAttribute('color', new THREE.BufferAttribute(lineCol, 3));
   const path = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(P.map((p) => new THREE.Vector3(...p))),
+    lineGeo,
     new THREE.LineBasicMaterial({
       color: 0x3f93a8,
+      vertexColors: true,
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.28, // guía secundaria (feedback revisor r11)
       depthWrite: false,
       depthTest: false,
       toneMapped: false,
@@ -341,12 +357,23 @@ const cycle = (() => {
   path.frustumCulled = false;
   group.add(path);
   const DROPS = 48;
+  // Variación determinista por perla (no cambia de una vuelta a otra): espaciado
+  // orgánico ±0.008, velocidad ±5% y escala ±10% — flujo, no nodos de diagrama.
+  const frac = (x) => x - Math.floor(x);
+  const off = [],
+    spd = [],
+    scl = [];
+  for (let i = 0; i < DROPS; i++) {
+    off.push(frac(Math.sin(i * 12.9898) * 43758.5453) * 0.016 - 0.008);
+    spd.push(1 + 0.05 * Math.sin(i * 2.399));
+    scl.push(0.9 + 0.2 * frac(Math.sin(i * 78.233) * 43758.5453));
+  }
   const pearls = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(0.012, 12, 10),
+    new THREE.SphereGeometry(0.0075, 10, 8), // −37% diámetro (feedback revisor r11)
     new THREE.MeshBasicMaterial({
       color: 0x5fc4d9,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.6, // suave: la etapa activa lleva la intensidad
       depthWrite: false,
       depthTest: false,
       toneMapped: false,
@@ -356,6 +383,11 @@ const cycle = (() => {
   pearls.renderOrder = 7;
   pearls.frustumCulled = false;
   pearls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  pearls.instanceColor = new THREE.InstancedBufferAttribute(
+    new Float32Array(DROPS * 3).fill(1),
+    3,
+  );
+  const pearlI = pearls.instanceColor.array;
   group.add(pearls);
   // El nivel del agua simula la reserva que sube con la lluvia y baja al bombear
   // (misma fórmula del generador: scale.y = h/200; y = 0.055 + 0.1·scale.y; reposo h=200).
@@ -377,6 +409,33 @@ const cycle = (() => {
     [cum[2] / totalLen, cum[4] / totalLen, '3 · Se almacena en el depósito'],
     [cum[4] / totalLen, 1, '4 · La bomba riega por goteo'],
   ];
+  const smooth01 = (x) => {
+    const t = Math.max(0, Math.min(1, x));
+    return t * t * (3 - 2 * t);
+  };
+  // Etapa activa: tramo al 100% de intensidad, resto de la ruta a 0.35–0.55
+  // (guía tenue — presencia de agua en TODO el recorrido se conserva). En etapa 1
+  // las primeras perlas brillan un punto más para marcar la entrada del agua.
+  const applyColors = (t) => {
+    const s = stages.find(([a, b]) => t >= a && t <= b) || stages[stages.length - 1];
+    const [A, B] = s;
+    for (let i = 0; i < DROPS; i++) {
+      const phi = frac(t * spd[i] + off[i] + i / DROPS);
+      let g = phi >= A && phi <= B ? 1 : 0.55;
+      if (s[2] === '1 · Lluvia' && (phi < 0.03 || phi > 0.99)) g = Math.min(1.35, g * 1.35);
+      pearlI[i * 3] = pearlI[i * 3 + 1] = pearlI[i * 3 + 2] = g;
+    }
+    pearls.instanceColor.needsUpdate = true;
+    const r = 0.02;
+    for (let k = 0; k < NSAMP; k++) {
+      const u = k / (NSAMP - 1);
+      const e1 = A === 0 ? 1 : smooth01((u - (A - r)) / (2 * r));
+      const e2 = B === 1 ? 1 : 1 - smooth01((u - (B - r)) / (2 * r));
+      const g = 0.35 + 0.65 * Math.min(e1, e2);
+      lineCol[k * 3] = lineCol[k * 3 + 1] = lineCol[k * 3 + 2] = g;
+    }
+    lineGeo.attributes.color.needsUpdate = true;
+  };
   const dummy = new THREE.Object3D();
   let stage = -1;
   let last = 0;
@@ -387,22 +446,26 @@ const cycle = (() => {
     phaseT = 0;
     last = reduced ? 0 : performance.now();
     for (let i = 0; i < DROPS; i++) {
-      at((i / DROPS) * totalLen, dummy.position);
+      at(frac(off[i] + i / DROPS) * totalLen, dummy.position);
+      dummy.scale.setScalar(scl[i]);
       dummy.updateMatrix();
       pearls.setMatrixAt(i, dummy.matrix);
     }
     pearls.instanceMatrix.needsUpdate = true;
+    applyColors(0);
   };
   group.update = (now) => {
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     phaseT = (phaseT + dt / 16) % 1; // bucle completo ~16 s
     for (let i = 0; i < DROPS; i++) {
-      at(((phaseT + i / DROPS) % 1) * totalLen, dummy.position);
+      at(frac(phaseT * spd[i] + off[i] + i / DROPS) * totalLen, dummy.position);
+      dummy.scale.setScalar(scl[i]);
       dummy.updateMatrix();
       pearls.setMatrixAt(i, dummy.matrix);
     }
     pearls.instanceMatrix.needsUpdate = true;
+    applyColors(phaseT);
     setWater(hAt(phaseT));
     const s = stages.find(([a, b]) => phaseT >= a && phaseT <= b);
     if (s && s[2] !== stage) {

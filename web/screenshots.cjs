@@ -1,4 +1,4 @@
-// Set de 13 capturas para ronda de feedback (enviar a ChatGPT y documentar respuestas en brain).
+// Set de 15 capturas para ronda de feedback (enviar a ChatGPT y documentar respuestas en brain).
 // Uso: node screenshots.cjs [subcarpeta] -> rainlab-northsky/reports/screenshots/<subcarpeta>/*.png
 //   (sin argumento: se escribe en la raíz de reports/screenshots/)
 // Requiere el servidor en 127.0.0.1:4173 (npm run dev / python -m http.server 4173 -d .) y el check-viewer.cjs verde.
@@ -6,6 +6,9 @@
 // 07 = antes/después dot→pulso (misma escena que la ronda 1, sin dot); 02/09 incluyen el pulso en planta/northsky.
 // VERSIÓN 4 (rondas 10-11): 10-12 = rendes sin texto, nube goteando, nube sola (gotas 2D fuera por decisión
 // de Hermann 2026-09-08); 13 = fase "Cómo funciona" (ciclo del agua en bucle sobre el modelo).
+// VERSIÓN 5 (ronda r11b polish, review r11): 13 pasó a tres tomas por etapa del ciclo —
+// 13-cycle-stage1 / stage3 / stage4 (perlas −37%, opacidades suaves, tramo activo brillante,
+// framing con margen sobre el follaje).
 const { chromium } = require('@playwright/test');
 const fs = require('fs');
 (async () => {
@@ -102,16 +105,33 @@ const fs = require('fs');
   await page.waitForTimeout(2200);
   await page.screenshot({ path: `${base}/12-gallery-cloud.png` });
   console.log('12-gallery-cloud');
-  // 13: fase "Cómo funciona" — ciclo del agua en bucle sobre el modelo (perlas repartidas por
-  // la ruta gracias al stagger: ~3.5 s entran en la etapa de infiltración (2-3). El stagger no
-  // necesita esperar medio bucle: en cualquier instante hay perlas en TODA la ruta.
+  // 13: fase "Cómo funciona" — tres instantes del bucle (etapa 4 → 1 → 3 de la siguiente
+  // vuelta; se espera por el subtítulo de etapa para capturar la etapa justa con la cámara
+  // ya asentada — el bucle ~16 s).
   await page.evaluate(() => {
     window.rainlab.select(0);
     document.getElementById('viewer').scrollIntoView();
   });
   await page.waitForFunction(() => !window.rainlab.state.transition);
   await page.evaluate(() => window.rainlab.select(9));
-  await shot('13-cycle-water', 3500);
+  await page.waitForFunction(
+    () => document.getElementById('phase-note').textContent.includes('4 · La bomba'),
+    null,
+    { timeout: 25000 },
+  );
+  await shot('13-cycle-stage4', 300);
+  await page.waitForFunction(
+    () => document.getElementById('phase-note').textContent.includes('1 · Lluvia'),
+    null,
+    { timeout: 25000 },
+  );
+  await shot('13-cycle-stage1', 300);
+  await page.waitForFunction(
+    () => document.getElementById('phase-note').textContent.includes('3 · Se almacena'),
+    null,
+    { timeout: 25000 },
+  );
+  await shot('13-cycle-stage3', 300);
   console.log(JSON.stringify({ errors }));
   await browser.close();
   if (errors.length) process.exitCode = 1;
