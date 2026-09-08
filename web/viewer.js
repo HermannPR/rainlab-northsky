@@ -9,21 +9,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
 const scene = new THREE.Scene();
-// Backdrop escogido por Hermann 2026-09-07: estudio oscuro (carbón) — degradado vertical sutil.
-{
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d'),
-    bg = g.createLinearGradient(0, 0, 0, 64);
-  bg.addColorStop(0, '#232527');
-  bg.addColorStop(1, '#333537');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 64, 64);
-  scene.background = new THREE.CanvasTexture(c);
-  scene.background.colorSpace = THREE.SRGBColorSpace;
-  scene.fog = new THREE.Fog(0x333537, 4, 12);
-}
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+// Transparent canvas reveals the lightweight blueprint background in CSS.
+scene.fog = new THREE.Fog(0x172b3b, 4, 12);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
@@ -82,16 +70,16 @@ key.shadow.camera.updateProjectionMatrix();
   c.width = c.height = 256;
   const g = c.getContext('2d'),
     grad = g.createRadialGradient(128, 128, 36, 128, 128, 128);
-  grad.addColorStop(0, '#46484A');
-  grad.addColorStop(0.55, '#3C3E40');
-  grad.addColorStop(1, '#333537');
+  grad.addColorStop(0, 'rgba(43,64,80,0.45)');
+  grad.addColorStop(0.55, 'rgba(33,54,70,0.15)');
+  grad.addColorStop(1, 'rgba(23,43,59,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 256, 256);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const floor = new THREE.Mesh(
     new THREE.CircleGeometry(3.6, 48),
-    new THREE.MeshBasicMaterial({ map: tex }),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.004;
@@ -124,6 +112,9 @@ controls.minDistance = 0.12;
 controls.maxDistance = 5;
 controls.maxPolarAngle = Math.PI * 0.49;
 controls.enablePan = false;
+controls.enableZoom = false;
+// Horizontal touch drag or mouse drag rotates; vertical touch scrolls the page.
+canvas.style.touchAction = 'pan-y';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vector = (a) => new THREE.Vector3(...a);
 let root,
@@ -131,6 +122,7 @@ let root,
   current = 0,
   pinned = 0,
   transition = null,
+  intro = null,
   ghostAnim = null,
   titleTimer,
   previewTimer;
@@ -646,6 +638,7 @@ function destination(o, phase) {
 }
 function select(index, { preview = false, instant = false, part = null, focus = null } = {}) {
   if (!root || !phases.length) return;
+  intro = null;
   current = (index + phases.length) % phases.length;
   if (!preview) pinned = current;
   const phase = phases[current];
@@ -895,6 +888,13 @@ async function boot() {
   root.updateMatrixWorld(true);
   addNavigation();
   select(0, { instant: true });
+  if (!reduced && !location.hash && window.scrollY < 1) {
+    intro = {
+      start: performance.now(),
+      offset: transition.to.clone().sub(transition.target),
+      target: transition.target.clone(),
+    };
+  }
   $('loading').hidden = true;
   document.body.dataset.status = 'ready';
   for (const chapter of data.chapters) {
@@ -919,7 +919,7 @@ async function boot() {
       const card = document.createElement('div');
       card.className = 'chapter-spec';
       const title = document.createElement('h4');
-      title.textContent = 'Ficha de la lámina';
+      title.textContent = 'Claves del componente';
       card.append(title);
       for (const sec of chapter.specs.sections) {
         if (sec.label) {
@@ -1004,6 +1004,7 @@ canvas.addEventListener('pointerup', (e) => {
   }
 });
 controls.addEventListener('start', () => {
+  intro = null;
   transition = null;
   controls.enabled = true;
 });
@@ -1028,7 +1029,7 @@ new ResizeObserver(resize).observe(canvas.parentElement);
 // Render bajo demanda + caché de sombras: si nada cambia no se pinta (audit FPS 2026-09-07).
 let dirty = true;
 renderer.setAnimationLoop((now) => {
-  let moved = !!transition || !!ghostAnim;
+  let moved = !!transition || !!ghostAnim || !!intro;
   if (transition) {
     const t = transition.duration ? Math.min(1, (now - transition.start) / transition.duration) : 1;
     const e = t * t * (3 - 2 * t);
@@ -1039,6 +1040,16 @@ renderer.setAnimationLoop((now) => {
       transition = null;
       controls.enabled = true;
     }
+  }
+  if (intro) {
+    const t = Math.min(1, (now - intro.start) / 3000);
+    const ease = t * t * (3 - 2 * t);
+    camera.position
+      .copy(intro.offset)
+      .applyAxisAngle(THREE.Object3D.DEFAULT_UP, THREE.MathUtils.degToRad(-12 * (1 - ease)))
+      .add(intro.target);
+    controls.target.copy(intro.target);
+    if (t === 1) intro = null;
   }
   if (ghostAnim) {
     const t = Math.min(1, (now - ghostAnim.start) / ghostAnim.duration);
@@ -1150,6 +1161,7 @@ window.rainlab = {
     return {
       phase: phases[current]?.id,
       transition: !!transition,
+      intro: !!intro,
       selected: selected.map((o) => o.name),
       meshCount: meshes.length,
       pulse: pulseParts.length > 0,
@@ -1336,40 +1348,89 @@ const rainLoop = (now) => {
 requestAnimationFrame(rainLoop);
 boot().catch(showError);
 
-// Cierre de secciones en dos pasos: el visor (hero) y la documentación.
-// Nunca dejar la escena "a medio scroll": bajar desde el visor lleva a la
-// documentación del todo; subir desde allí devuelve al visor por completo.
-// Solo se arma con gestos del usuario (wheel/touch) para no interferir con la
-// navegación programática (enlaces, pruebas); con prefers-reduced-motion el
-// reajuste es instantáneo, sin animación.
+// Only the viewer/documentation boundary snaps; the editorial page scrolls freely.
 (() => {
-  const doc = document.getElementById('documentation');
-  if (!doc) return;
+  const doc = $('documentation');
   history.scrollRestoration = 'manual';
   if (!location.hash) window.scrollTo(0, 0);
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let dir = 0;
-  let timer = 0;
-  const maySnap = () => {
-    const docTop = doc.offsetTop;
-    const y = window.scrollY;
-    if (y <= 20 || y >= docTop) return; // en una sección completa: libre
-    window.scrollTo({ top: dir > 0 ? docTop : 0, behavior: reduced ? 'auto' : 'smooth' });
+  let locked = false,
+    releaseTimer,
+    settleTimer,
+    touchY = null,
+    direction = 0;
+  const unlockAfterGesture = () => {
+    clearTimeout(releaseTimer);
+    releaseTimer = setTimeout(() => {
+      locked = false;
+    }, 700);
   };
-  const arm = (d) => {
-    if (d !== 0) dir = d;
-    clearTimeout(timer);
-    timer = setTimeout(maySnap, 180);
+  const snap = (down) => {
+    locked = true;
+    unlockAfterGesture();
+    window.scrollTo({ top: down ? doc.offsetTop : 0, behavior: reduced ? 'auto' : 'smooth' });
   };
-  window.addEventListener('wheel', (e) => arm(e.deltaY > 0 ? 1 : -1), { passive: true });
-  let lastTouchY = 0;
+  window.addEventListener(
+    'wheel',
+    (event) => {
+      intro = null;
+      if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (locked) {
+        event.preventDefault();
+        unlockAfterGesture();
+        return;
+      }
+      direction = Math.sign(event.deltaY);
+      const y = window.scrollY,
+        top = doc.offsetTop;
+      if ((event.deltaY > 0 && y < top - 1) || (event.deltaY < 0 && y > 0 && y <= top + 2)) {
+        event.preventDefault();
+        snap(event.deltaY > 0);
+      }
+    },
+    { passive: false },
+  );
+  // Native touch/keyboard scrolling is settled only if it stops between sections.
+  const settle = () => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      const y = window.scrollY;
+      if (!locked && direction && y > 0 && y < doc.offsetTop) snap(direction > 0);
+    }, 160);
+  };
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      touchY = e.touches[0]?.clientY ?? null;
+      direction = 0;
+    },
+    { passive: true },
+  );
   window.addEventListener(
     'touchmove',
     (e) => {
-      const ty = e.touches && e.touches.length ? e.touches[0].clientY : lastTouchY;
-      const delta = lastTouchY ? lastTouchY - ty : 0;
-      lastTouchY = ty;
-      arm(delta > 4 ? 1 : delta < -4 ? -1 : 0);
+      if (touchY === null || !e.touches.length) return;
+      const delta = touchY - e.touches[0].clientY;
+      if (Math.abs(delta) > 8) direction = Math.sign(delta);
+    },
+    { passive: true },
+  );
+  window.addEventListener('touchend', settle, { passive: true });
+  window.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea, select, button, a, [contenteditable]')) return;
+    const down = e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) || e.key === 'ArrowDown';
+    const up = e.key === 'PageUp' || (e.key === ' ' && e.shiftKey) || e.key === 'ArrowUp';
+    if (!down && !up) return;
+    direction = down ? 1 : -1;
+    const y = window.scrollY;
+    if ((down && y < doc.offsetTop) || (up && y > 0 && y <= doc.offsetTop + 2)) {
+      e.preventDefault();
+      if (!locked) snap(down);
+    }
+  });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (direction && !locked) settle();
     },
     { passive: true },
   );

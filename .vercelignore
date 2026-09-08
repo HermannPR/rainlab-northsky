@@ -5,6 +5,7 @@ web/styles.css
 web/check-viewer.cjs
 web/check-review.cjs
 web/check-overflow.cjs
+web/check-intro.cjs
 web/screenshots.cjs
 web/perf-audit.cjs
 web/package.json

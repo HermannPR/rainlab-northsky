@@ -225,7 +225,23 @@
       "image": "web/exploded.jpg",
       "title": "Acceso y mantenimiento",
       "copy": "El despiece muestra la relación entre tapas, cassette, bomba y sonda. Las posiciones separadas explican el acceso; no son posiciones operativas.",
-      "phase": "electronics"
+      "phase": "electronics",
+      "specs": {
+        "sections": [
+          {
+            "rows": [
+              ["Tapas de servicio", "Abren el corredor técnico y el acceso lateral al depósito."],
+              ["Cassette de lluvia", "Se extrae hacia el frente para acceder al filtro."],
+              ["Bomba y riego", "Impulsan el agua desde el depósito hasta el anillo de goteo."],
+              [
+                "Sonda y electrónica",
+                "Miden el nivel y alojan el sistema de control en el corredor técnico."
+              ]
+            ]
+          }
+        ],
+        "note": "Vista de despiece ilustrativa. Los componentes se desplazan para explicar su posición en el conjunto."
+      }
     },
     {
       "image": "web/top.jpg",

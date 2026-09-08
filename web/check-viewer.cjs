@@ -82,7 +82,7 @@ const fs = require('fs');
   if (!(await page.evaluate(() => window.rainlab.scrollyOn)))
     throw Error('Scrollytelling cloud not active over gallery');
   const fichaCount = await page.locator('.chapter-spec').count();
-  if (fichaCount !== 2) throw Error(`Expected 2 fichas of lámina, got ${fichaCount}`);
+  if (fichaCount !== 3) throw Error(`Expected 3 component explanations, got ${fichaCount}`);
   // Cierre arquitectónico (r12): 12 capítulos en total, el impacto lleva 5 verbos.
   const chapterCount = await page.locator('.chapter').count();
   if (chapterCount !== 12) throw Error(`Expected 12 chapters, got ${chapterCount}`);
@@ -96,7 +96,9 @@ const fs = require('fs');
   await page.waitForTimeout(300);
   if (!(await page.evaluate(() => window.scrollY === 0)))
     throw Error('Page did not start at top on entry');
-  await page.mouse.wheel(0, 700);
+  await page.mouse.move(280, 450);
+  const cameraBeforeWheel = await page.evaluate(() => window.rainlab.state.camera);
+  await page.mouse.wheel(0, 30);
   await page.waitForFunction(
     () => Math.abs(window.scrollY - document.getElementById('documentation').offsetTop) < 4,
     null,
@@ -113,7 +115,11 @@ const fs = require('fs');
     null,
     { timeout: 4000 },
   );
-  await page.mouse.wheel(0, -700);
+  const cameraAfterWheel = await page.evaluate(() => window.rainlab.state.camera);
+  if (cameraBeforeWheel.some((v, i) => Math.abs(v - cameraAfterWheel[i]) > 0.00001))
+    throw Error('Wheel zoomed the 3D camera');
+  await page.waitForTimeout(800);
+  await page.mouse.wheel(0, -30);
   await page.waitForFunction(() => window.scrollY <= 4, null, { timeout: 6000 });
   const images = await page
     .locator('.chapter img')

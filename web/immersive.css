@@ -1,3 +1,10 @@
+@font-face {
+  font-family: 'Manrope';
+  src: url('public/fonts/manrope-variable.ttf') format('truetype');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
   font-family: Inter, Arial, sans-serif;
   color: #383838;
@@ -527,4 +534,89 @@ h1 {
     font-size: 14px;
     line-height: 1.5;
   }
+}
+
+/* Editorial reading scale; the approved viewer keeps its original typography. */
+#documentation,
+body > footer {
+  font-family: 'Manrope', sans-serif;
+}
+.doc-heading > p {
+  font-size: 17px;
+  max-width: 58ch;
+}
+.chapter p {
+  font-size: 16px;
+  color: #535b53;
+  line-height: 1.75;
+}
+.chapter h3 {
+  font-weight: 500;
+  line-height: 1.15;
+}
+.chapter button {
+  font-size: 14px;
+  font-weight: 600;
+}
+.chapter-spec {
+  padding: 20px 0 4px;
+  background: none;
+  border-left: 0;
+  border-top: 1px solid #bfc9bb;
+  border-radius: 0;
+}
+.chapter-spec h4,
+.chapter-spec h5 {
+  font-size: 12px;
+  letter-spacing: 0.09em;
+}
+.chapter-spec dl {
+  grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.2fr);
+  gap: 10px 20px;
+}
+.chapter-spec dt,
+.chapter-spec dd {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.chapter .chapter-spec-note {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.chapter-verbs .verb strong {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.chapter-verbs .verb span {
+  font-size: 14px;
+  line-height: 1.65;
+}
+@media (max-width: 700px) {
+  #documentation {
+    padding-top: 64px;
+  }
+  .chapter p {
+    font-size: 15px;
+  }
+  .chapter-spec dl {
+    gap: 10px 16px;
+  }
+}
+
+/* Blueprint notebook: static lines, no additional WebGL geometry or animation. */
+#viewer {
+  background-color: #172b3b;
+  background-image:
+    radial-gradient(ellipse at 68% 45%, transparent 15%, #101f2dd9 100%),
+    linear-gradient(#89b5d00c 1px, transparent 1px),
+    linear-gradient(90deg, #89b5d00c 1px, transparent 1px),
+    linear-gradient(#89b5d014 1px, transparent 1px),
+    linear-gradient(90deg, #89b5d014 1px, transparent 1px);
+  background-size:
+    auto,
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
+  background-position: center;
 }
