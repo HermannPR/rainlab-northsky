@@ -43,6 +43,7 @@ const rim = new THREE.DirectionalLight(0xffffff, .8);rim.position.set(-1.2,3.2,-
 const coarse = matchMedia('(pointer:coarse)').matches;
 renderer.shadowMap.enabled = !coarse;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // escena y luces estáticas: el mapa solo se regenera al cambiar (ahorra ~40% de draw calls)
 key.castShadow = !coarse;
 key.shadow.mapSize.set(1024,1024);
 key.shadow.camera.left=-1.8;key.shadow.camera.right=1.8;key.shadow.camera.top=1.8;key.shadow.camera.bottom=-1.8;
@@ -79,6 +80,9 @@ let root, phases = [], current = 0, pinned = 0, transition = null, ghostAnim = n
 const meshes = [], raycaster = new THREE.Raycaster();
 let selected = [], anchor = new THREE.Vector3(), pointerStart = null;
 const base = new Map();
+// Línea fina didáctica: pieza enfocada → su ubicación original (feedback de diseño 05/06/07).
+const leaderLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x629a56,transparent:true,opacity:.9,depthTest:false}));l.frustumCulled=false;l.visible=false;scene.add(l);return l;})();
+const leaderBase=new THREE.Vector3();
 // Nombre y función de cada pieza enfocable; al hacer clic el título grande muestra el nombre y el texto su función.
 const PARTS = {
   WATER:['Agua almacenada','El estado DEMO inicia en h = 200 mm: Z de agua 255 mm y 82,50 L brutos. El volumen neto queda pendiente de calibración física.'],
@@ -166,10 +170,23 @@ function select(index, {preview = false, instant = false, part = null} = {}) {
   const hfov = 2*Math.atan(Math.tan(vfov/2)*camera.aspect);
   const mobile=camera.aspect<.8;
   const fit = size.length()*.5 / Math.sin(Math.min(vfov*(mobile?.52:.74),hfov*(mobile?.82:.52))/2);
-  const distance = current===0 ? 3.5 * Math.max(1,.72/camera.aspect) : Math.max(phase.minDistance || .18, fit * (phase.fitScale ?? 1));
+  const distance = current===0 ? 3.3 * Math.max(1,.72/camera.aspect) : Math.max(phase.minDistance || .18, fit * (phase.fitScale ?? 1) * (mobile ? 1.08 : 1));
   const pos = target.clone().add(vector(phase.direction).normalize().multiplyScalar(distance));
   meshes.forEach((o,i)=>o.position.copy(starts[i])); root.updateMatrixWorld(true);
+  // Zona de texto protegida: sobre el área izquierda (story) el fantasma no pasa de 8% (feedback 05/06).
+  if(isolating){
+    const cam=camera.position.clone(),quat=camera.quaternion.clone();
+    camera.position.copy(pos);camera.lookAt(target);camera.updateMatrixWorld(true);
+    const v=new THREE.Vector3();
+    for(const e of ghostEntries){if(e.to<1&&!selected.includes(e.mesh)){v.copy(e.mesh.position).project(camera);if(v.x<-.3)e.to=Math.min(e.to,.08);}}
+    camera.position.copy(cam);camera.quaternion.copy(quat);camera.updateMatrixWorld(true);
+  }
+  if(isolating&&selected.length){
+    const b=new THREE.Vector3();selected.forEach(o=>b.add(base.get(o)));b.multiplyScalar(1/selected.length);
+    leaderBase.copy(b);leaderLine.visible=true;
+  } else leaderLine.visible=false;
   transition={start:performance.now(),duration:instant||reduced?0:1000,starts,ends,from:camera.position.clone(),to:pos,fromTarget:controls.target.clone(),target};
+  renderer.shadowMap.needsUpdate=true;dirty=true;
   controls.enabled=false;
   document.body.dataset.phase=phase.id;
 }
@@ -200,7 +217,7 @@ async function boot() {
       m.emissive?.setHex(0);m.metalness=Math.min(m.metalness,.35);m.roughness=Math.max(m.roughness,.55);
       if(['hdpe','anthracite','edge'].includes(name)){m.clearcoat=.5;m.clearcoatRoughness=.25;}
       // A single front-sided water volume: no alpha hash, transmission pass or shadow noise.
-      if(name==='water')return new THREE.MeshStandardMaterial({name:source.name,color:0x518f91,metalness:0,roughness:.38,transparent:true,opacity:.32,depthWrite:false,side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+      if(name==='water')return new THREE.MeshStandardMaterial({name:source.name,color:0x518f91,metalness:0,roughness:.38,transparent:true,opacity:.36,depthWrite:false,side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
       return m;
     });
     o.material=Array.isArray(o.material)?materials:materials[0];o.castShadow=!coarse&&o.name!=='RAINLAB_WATER';o.receiveShadow=!coarse;
@@ -216,7 +233,7 @@ async function boot() {
     const img=document.createElement('img');img.src=link.href;img.alt=chapter.title;img.loading='lazy';link.append(img);
     const text=document.createElement('div');const heading=document.createElement('h3');heading.textContent=chapter.title;
     const p=document.createElement('p');p.textContent=chapter.copy;text.append(heading,p);
-    if(chapter.phase){const b=document.createElement('button');b.textContent='Explorar en 3D ↗';b.onclick=()=>{select(phases.findIndex(p=>p.id===chapter.phase));$('viewer').scrollIntoView({behavior:reduced?'instant':'smooth'});};text.append(b);}
+    if(chapter.phase){const b=document.createElement('button');b.textContent='Explorar en 3D →';b.onclick=()=>{select(phases.findIndex(p=>p.id===chapter.phase));$('viewer').scrollIntoView({behavior:reduced?'instant':'smooth'});};text.append(b);}
     article.append(link,text);$('renders').append(article);
   }
 }
@@ -228,16 +245,27 @@ canvas.addEventListener('pointerup',e=>{
   if(hit){const i=phases.findIndex((p,i)=>i>0&&matches(hit.object.name,p.parts));if(i>0)select(i,{part:partInfo(hit.object.name)});}
 });
 controls.addEventListener('start',()=>{transition=null;controls.enabled=true;});
-function resize(){const rect=canvas.parentElement.getBoundingClientRect();renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;const mobile=camera.aspect<.8;camera.setViewOffset(rect.width,rect.height,mobile?0:-rect.width*.19,-rect.height*(mobile?.17:.06),rect.width,rect.height);camera.updateProjectionMatrix();if(root)select(current,{instant:true,preview:true});}
+function resize(){const rect=canvas.parentElement.getBoundingClientRect();renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;const mobile=camera.aspect<.8;camera.setViewOffset(rect.width,rect.height,mobile?0:-rect.width*.19,-rect.height*(mobile?.28:.06),rect.width,rect.height);camera.updateProjectionMatrix();if(root)select(current,{instant:true,preview:true});}
 new ResizeObserver(resize).observe(canvas.parentElement);
+// Render bajo demanda + caché de sombras: si nada cambia no se pinta (audit FPS 2026-09-07).
+let dirty=true;
 renderer.setAnimationLoop(now=>{
+  let moved=!!transition||!!ghostAnim;
   if(transition){const t=transition.duration?Math.min(1,(now-transition.start)/transition.duration):1;const e=t*t*(3-2*t);meshes.forEach((o,i)=>o.position.lerpVectors(transition.starts[i],transition.ends[i],e));camera.position.lerpVectors(transition.from,transition.to,e);controls.target.lerpVectors(transition.fromTarget,transition.target,e);if(t===1){transition=null;controls.enabled=true;}}
   if(ghostAnim){const t=Math.min(1,(now-ghostAnim.start)/ghostAnim.duration);const e=t*t*(3-2*t);for(const en of ghostAnim.entries)setGhost(en.mesh,en.from+(en.to-en.from)*e);if(t===1)ghostAnim=null;}
-  controls.update();
+  if(controls.update())moved=true;
+  if(moved){renderer.shadowMap.needsUpdate=true;dirty=true;}
+  if(!dirty)return;dirty=false;
+  if(leaderLine.visible&&selected.length){
+    const c=new THREE.Vector3();selected.forEach(o=>c.add(o.position));c.multiplyScalar(1/selected.length);
+    const pa=leaderLine.geometry.attributes.position;
+    pa.setXYZ(0,c.x,c.y,c.z);pa.setXYZ(1,leaderBase.x,leaderBase.y,leaderBase.z);pa.needsUpdate=true;
+    leaderLine.visible=c.distanceTo(leaderBase)>.02;
+  }
   const point=anchor.clone().project(camera);const rect=canvas.getBoundingClientRect();
   $('focus-dot').hidden=current===0||point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
   $('focus-dot').style.left=`${(point.x*.5+.5)*rect.width}px`;$('focus-dot').style.top=`${(-point.y*.5+.5)*rect.height}px`;
   renderer.render(scene,camera);
 });
-window.rainlab={select,get state(){return {phase:phases[current]?.id,transition:!!transition,selected:selected.map(o=>o.name),meshCount:meshes.length,camera:camera.position.toArray(),target:controls.target.toArray()};}};
+window.rainlab={select,get state(){return {phase:phases[current]?.id,transition:!!transition,selected:selected.map(o=>o.name),meshCount:meshes.length,camera:camera.position.toArray(),target:controls.target.toArray()};},get perf(){const i=renderer.info;return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),caps:renderer.capabilities.isWebGL2,renderBBox:[renderer.domElement.width,renderer.domElement.height]};}};
 boot().catch(showError);

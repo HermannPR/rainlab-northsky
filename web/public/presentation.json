@@ -7,7 +7,7 @@
       "description": "Un jardín modular que recoge agua y la devuelve a la planta mediante riego por goteo. Explora cada pieza con las flechas o desde la barra superior.",
       "target": [
         0,
-        0.7,
+        0.74,
         0
       ],
       "direction": [
@@ -24,7 +24,7 @@
       "description": "Un arándano Northsky sobre sustrato orgánico. El corte revela las raíces y la capa de grava incorporada a esta propuesta visual.",
       "target": [
         -0.05,
-        0.45,
+        0.52,
         0.02
       ],
       "direction": [
@@ -39,7 +39,7 @@
       ],
       "minDistance": 1.3,
       "fixedTarget": true,
-      "fitScale": 0.55
+      "fitScale": 0.66
     },
     {
       "id": "drainage",

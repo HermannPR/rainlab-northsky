@@ -17,3 +17,7 @@ h1{color:#F8F8F8}
 .demo{color:rgba(248,248,248,.55)}
 #loading{background:#333537;color:#F8F8F8}
 #focus-dot{border-color:#F8F8F8;box-shadow:0 0 0 5px rgba(248,248,248,.25)}
+/* Feedback 08: menú nunca en 2 filas en desktop (compactar en una sola línea) */
+@media(min-width:701px){#feature-list{flex-wrap:nowrap;gap:2px}#feature-list button{padding:12px 11px;font-size:10.5px;letter-spacing:.1em}#nav-toggle{font-size:10.5px}}
+/* Feedback 09-móvil: separar texto (arriba) y modelo (abajo); el follaje no invade el título */
+@media(max-width:600px){#story{top:7%;left:6vw}h1{font-size:36px;line-height:.98;max-width:340px;margin-top:8px}#feature-copy{max-width:320px;font-size:14px;line-height:1.5}}
