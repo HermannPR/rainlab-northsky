@@ -644,6 +644,24 @@ function setGhost(mesh, opacity) {
   mesh.visible = opacity > 0;
   mesh.castShadow = solid && mesh.name !== 'RAINLAB_WATER';
 }
+// Warm-up de shaders r18 (Hermann 2026-09-08): el primer clic a fases aislantes se estancaba
+// ~1.3 s compilando las variantes transparentes del ghost (`opaque→0.16`) y las de los objetos
+// invisibles (guías/lluvia/ciclo). Compila TODO en boot, bajo el loader, antes de `ready`.
+// `root.visible=false` evita el flash fantasma a 0.16 mientras compileAsync hace poll.
+async function warmupShaders() {
+  root.visible = false;
+  for (const mesh of meshes) setGhost(mesh, 0.16); // la clave del programa es `opaque`, no la opacidad
+  try {
+    // Sin KHR_parallel_shader_compile (SwiftShader) compileAsync resuelve al primer poll y el
+    // coste ya quedó pagado en compile() síncrono — el boot se alarga, el clic deja de estancarse.
+    await Promise.race([
+      renderer.compileAsync(scene, camera),
+      new Promise((r) => setTimeout(r, 3500)), // nunca colgar el boot
+    ]);
+  } catch (e) {
+    console.warn('warmup: compile falló; se compila en el primer uso', e);
+  }
+}
 function changeTitle(title, copy, immediate = false) {
   clearTimeout(titleTimer);
   const update = () => {
@@ -1024,7 +1042,17 @@ async function boot() {
   scene.add(root);
   root.updateMatrixWorld(true);
   addNavigation();
-  select(0, { instant: true });
+  await warmupShaders();
+  select(0, { instant: true }); // restaura el ghost exacto (setGhost e.to=1, fase 0)
+  root.visible = true;
+  // Render de calentamiento = primer frame visible exacto: select no alinea la cámara de forma
+  // síncrona (solo el ramal aislante lo hace) pero sí marca sombras (needsUpdate, 811) — alinear
+  // y pintar aquí deja compilados opacos, depth y texturas antes del primer frame visible.
+  camera.position.copy(transition.to);
+  controls.target.copy(transition.target);
+  camera.lookAt(transition.target);
+  camera.updateMatrixWorld(true);
+  renderer.render(scene, camera);
   if (!reduced && !location.hash && window.scrollY < 1) {
     intro = {
       start: performance.now(),
@@ -1377,6 +1405,7 @@ window.rainlab = {
       triangles: i.render.triangles,
       geometries: i.memory.geometries,
       textures: i.memory.textures,
+      programs: (i.programs || []).length, // r18: programas compilados (opaco+ghost bajo loader)
       pixelRatio: renderer.getPixelRatio(),
       caps: renderer.capabilities.isWebGL2,
       renderBBox: [renderer.domElement.width, renderer.domElement.height],
