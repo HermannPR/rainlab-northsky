@@ -8,7 +8,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'deliverables' / 'renders'
 DST = ROOT / 'web' / 'public' / 'web'
-NAMES = ['exterior', 'cutaway', 'top', 'elevation', 'exploded', 'detail', 'hydraulics', 'hotel', 'plaza']
+NAMES = ['exterior', 'cutaway', 'top', 'elevation', 'exploded', 'detail', 'hydraulics', 'hotel', 'plaza',
+         'arch-hero', 'arch-system', 'arch-impact']
 
 for name in NAMES:
     src = SRC / (name + '.png')
