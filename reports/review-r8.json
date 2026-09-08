@@ -106,7 +106,7 @@
           "width": 1.5
         },
         "water": {
-          "opacity": 0.10400000000000002,
+          "opacity": 0,
           "transparent": true,
           "depthWrite": false
         },
@@ -129,7 +129,7 @@
           "width": 1.5
         },
         "water": {
-          "opacity": 0.10400000000000002,
+          "opacity": 0,
           "transparent": true,
           "depthWrite": false
         },

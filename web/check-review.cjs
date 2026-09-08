@@ -20,6 +20,26 @@ const fs = require('node:fs');
       page.waitForFunction(
         () => !window.rainlab.state.transition && !window.rainlab.visualAudit().ghostTransition,
       );
+    // Hidden destination parts must fade, including interrupted reverse transitions.
+    await page.evaluate(() => window.rainlab.select(3, { instant: true }));
+    await settle();
+    const entryWater = await page.evaluate(() => {
+      window.rainlab.select(4);
+      return window.rainlab.visualAudit().water.opacity;
+    });
+    assert.equal(entryWater, 0.65, 'Water disappeared at transition entry');
+    await page.waitForFunction(() => {
+      const opacity = window.rainlab.visualAudit().water.opacity;
+      return opacity > 0.05 && opacity < 0.6;
+    });
+    const reverse = await page.evaluate(() => {
+      const before = window.rainlab.visualAudit().water.opacity;
+      window.rainlab.select(3);
+      return [before, window.rainlab.visualAudit().water.opacity];
+    });
+    assert.equal(reverse[0], reverse[1], 'Interrupted water fade jumped');
+    await settle();
+    assert.equal(await page.evaluate(() => window.rainlab.visualAudit().water.opacity), 0.65);
     for (const [width, height] of [
       [1440, 1000],
       [1920, 1080],

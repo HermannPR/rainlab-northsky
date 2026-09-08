@@ -15,6 +15,9 @@
 // inactivo ruta 0.28 / perlas 0.42 (etapa activa se distingue antes).
 // VERSIÓN 7 (cierre arquitectónico r12): 14/15/16 = capítulos nuevos 9/10/11 (arch-hero,
 // arch-system, arch-impact) con la nube scrolly — mismo patrón que 12-gallery-cloud.
+// VERSIÓN 8 (r14): la nube de la galería quedó ELIMINADA (decisión Hermann 2026-09-08; el visor
+// ya no expone window.rainlab.scrollyOn) — 12/14/15/16 esperan la imagen del capítulo con
+// img.complete y la toma 12-gallery-cloud pasa a llamarse 12-gallery.
 const { chromium } = require('@playwright/test');
 const fs = require('fs');
 (async () => {
@@ -107,10 +110,13 @@ const fs = require('fs');
     const articles = document.querySelectorAll('.chapter');
     articles[6].scrollIntoView({ block: 'center' });
   });
-  await page.waitForFunction(() => window.rainlab.scrollyOn, { timeout: 10000 });
+  await page.waitForFunction(
+    () => document.querySelectorAll('.chapter')[6].querySelector('img').complete,
+    { timeout: 10000 },
+  );
   await page.waitForTimeout(2200);
-  await page.screenshot({ path: `${base}/12-gallery-cloud.png` });
-  console.log('12-gallery-cloud');
+  await page.screenshot({ path: `${base}/12-gallery.png` });
+  console.log('12-gallery');
   // 13: fase "Cómo funciona" — tres instantes del bucle (etapa 4 → 1 → 3 de la siguiente
   // vuelta; se espera por el subtítulo de etapa para capturar la etapa justa con la cámara
   // ya asentada — el bucle ~16 s).
@@ -138,7 +144,8 @@ const fs = require('fs');
     { timeout: 25000 },
   );
   await shot('13-cycle-stage3-final', 300);
-  // 14/15/16: cierre arquitectónico — capítulos nuevos 9, 10 y 11 de la galería con la nube scrolly.
+  // 14/15/16: cierre arquitectónico — capítulos nuevos 9, 10 y 11 de la galería
+  // (nube scrolly ELIMINADA en r14 → solo se espera la imagen del capítulo).
   for (const [idx, name] of [
     [9, '14-arch-hero'],
     [10, '15-arch-system'],
@@ -148,7 +155,6 @@ const fs = require('fs');
       window.rainlab.select(0);
       document.querySelectorAll('.chapter')[i].scrollIntoView({ block: 'center' });
     }, idx);
-    await page.waitForFunction(() => window.rainlab.scrollyOn, { timeout: 10000 });
     await page.waitForFunction(
       (i) => document.querySelectorAll('.chapter')[i].querySelector('img').complete,
       idx,

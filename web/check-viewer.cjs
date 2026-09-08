@@ -21,7 +21,7 @@ const fs = require('fs');
   // Regresión r10b: con la página arriba (viso 3D activo, galería fuera de pantalla) el
   // scrollytelling debe estar APAGADO — el IO reportaba isIntersecting con el rect tocando
   // el borde inferior exacto y la lluvia 2D se dibujaba sobre TODAS las fases del visor.
-  if (await page.evaluate(() => window.rainlab.scrollyOn))
+  if (await page.evaluate(() => !!document.querySelector('.scrolly-canvas')))
     throw Error('Scrollytelling must be OFF while viewer is at top of page');
   const phases = [];
   for (let i = 0; i < 10; i++) {
@@ -79,8 +79,8 @@ const fs = require('fs');
   // Galería: ficha de la lámina y scrollytelling (nube + lluvia al lado del texto).
   await page.evaluate(() => document.getElementById('renders').scrollIntoView());
   await page.waitForTimeout(800);
-  if (!(await page.evaluate(() => window.rainlab.scrollyOn)))
-    throw Error('Scrollytelling cloud not active over gallery');
+  if (await page.evaluate(() => !!document.querySelector('.scrolly-canvas')))
+    throw Error('Discarded gallery cloud still exists');
   const fichaCount = await page.locator('.chapter-spec').count();
   if (fichaCount !== 3) throw Error(`Expected 3 component explanations, got ${fichaCount}`);
   // Cierre arquitectónico (r12): 12 capítulos en total, el impacto lleva 5 verbos.

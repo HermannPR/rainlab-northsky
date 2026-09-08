@@ -351,12 +351,6 @@ p {
   color: rgba(56, 56, 56, 0.8);
   overflow-wrap: break-word;
 }
-.scrolly-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  pointer-events: none;
-}
 footer {
   padding: 30px 7vw;
   border-top: 1px solid #e8e8e8;
@@ -438,9 +432,6 @@ footer {
   * {
     transition: none !important;
     scroll-behavior: auto !important;
-  }
-  .scrolly-canvas {
-    display: none;
   }
 }
 /* Fondo 3D: estudio oscuro (carbón) — la UI del visor pasa a claro. Solo el overlay del viewer; #documentation y footer quedan en página clara. */

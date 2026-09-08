@@ -176,41 +176,53 @@ scene.add(leaderDot);
 // Lluvia decorativa de la fase rebosaderos: nube blanca sobre el módulo y lluvia acotada al
 // área del cultivo (1 nube fusionada + 1 LineSegments ⇒ 2 draw calls, coste por frame mínimo).
 // Con prefers-reduced-motion se oculta por completo (es animación continua).
+const smokeCanvas = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  let seed = 19;
+  const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < 110; i++) {
+    const x = 24 + random() * 80,
+      y = 28 + random() * 72;
+    const r = 8 + random() * 23;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(230,238,245,.09)');
+    g.addColorStop(1, 'rgba(230,238,245,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  return c;
+})();
 const rain = (() => {
   const group = new THREE.Group();
   group.visible = false;
-  const puff = (x, y, z, r, f = 0.55) => {
-    const g = new THREE.SphereGeometry(r, 14, 10);
-    g.scale(1, f, 1);
-    g.translate(x, y, z);
-    return g;
-  };
-  const cloud = new THREE.Mesh(
-    mergeGeometries([
-      puff(0, 0, 0, 0.16),
-      puff(0.21, -0.03, 0.03, 0.11),
-      puff(-0.19, -0.02, 0.05, 0.11),
-      puff(0.07, 0.08, -0.04, 0.1),
-      puff(-0.07, 0.07, -0.06, 0.09),
-      puff(0.12, 0.1, -0.09, 0.07),
-    ]),
-    // Feedback r10b/r10c: gris frío translúcido (nada de blanco puro "emoji"), 0.72 de opacidad.
-    new THREE.MeshStandardMaterial({
-      color: 0xd7dbde,
-      roughness: 1,
-      metalness: 0,
-      transparent: true,
-      opacity: 0.72,
-    }),
-  );
+  const cloud = new THREE.Group();
+  const smokeMap = new THREE.CanvasTexture(smokeCanvas);
+  smokeMap.colorSpace = THREE.SRGBColorSpace;
+  for (let i = 0; i < 12; i++) {
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: smokeMap,
+        color: 0xcbd5dd,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+        rotation: i * 2.4,
+      }),
+    );
+    const angle = i * 2.4;
+    sprite.position.set(Math.cos(angle) * 0.19, Math.sin(i * 1.7) * 0.045, Math.sin(angle) * 0.08);
+    sprite.scale.set(0.27 + (i % 3) * 0.025, 0.17 + (i % 2) * 0.035, 1);
+    cloud.add(sprite);
+  }
   cloud.position.y = 1.22;
-  cloud.scale.setScalar(0.8); // -20% de tamaño (feedback r10b)
   group.add(cloud);
-  const DROPS = 90; // -25% de gotas (feedback r10b)
+  const DROPS = 64; // -25% de gotas (feedback r10b)
   const Y0 = 1.1; // base de la nube
-  const Y1 = 0.62; // interior del módulo (el agua cae al área de cultivo)
+  const Y1 = 0.79; // interior del módulo (el agua cae al área de cultivo)
   const positions = new Float32Array(DROPS * 6);
-  const colors = new Float32Array(DROPS * 6 * 3);
+  const colors = new Float32Array(DROPS * 6);
   const line = new THREE.LineSegments(
     new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({
@@ -236,27 +248,36 @@ const rain = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const spawn = (d) => {
     // Zona fija sobre el módulo (0.72 × 0.48 m): ninguna gota cae fuera de la silueta.
-    d.x = rnd(-0.36, 0.36);
-    d.z = rnd(-0.24, 0.24);
+    d.x = rnd(-0.27, 0.2);
+    d.z = rnd(-0.17, 0.17);
     d.y = Y0 - rnd(0, 0.12);
     d.speed = rnd(0.9, 1.9); // variación un poco mayor (feedback r10b)
-    d.len = rnd(0.065, 0.105); // longitud ±25% (feedback r10c)
+    d.len = rnd(0.018, 0.042); // longitud ±25% (feedback r10c)
     d.vx = rnd(-0.012, 0.012); // deriva lateral mínima por gota (feedback r10c)
     d.tint = 0.82 + Math.random() * 0.18; // brillo ±20% (feedback r10c)
   };
-  for (let i = 0; i < DROPS; i++) spawn((drops[i] = {}));
+  for (let i = 0; i < DROPS; i++) {
+    spawn((drops[i] = {}));
+    drops[i].y = rnd(Y1, Y0);
+  }
   let last = 0;
   group.update = (now) => {
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     group.position.x = Math.sin(now * 0.00028) * 0.09; // deriva lenta de la nube (~13 s por ciclo)
+    cloud.children.forEach((sprite, i) => {
+      sprite.material.rotation = i * 2.4 + now * 0.000018 * (i % 2 ? 1 : -1);
+      sprite.material.opacity = 0.22 + Math.sin(now * 0.0006 + i) * 0.025;
+    });
     for (let i = 0; i < DROPS; i++) {
       const d = drops[i];
       d.y -= d.speed * dt;
       d.x += d.vx * dt;
       if (d.y < Y1) spawn(d);
-      positions.set([d.x, d.y, d.z, d.x, d.y + d.len, d.z], i * 6);
-      colors.set([d.tint, d.tint, d.tint, d.tint, d.tint, d.tint], i * 6);
+      positions.set([d.x, d.y, d.z, d.x, Math.min(Y0, d.y + d.len), d.z], i * 6);
+      const fade = Math.min(1, (Y0 - d.y) / 0.06, (d.y - Y1) / 0.035);
+      const tint = d.tint * Math.max(0, fade);
+      colors.set([tint, tint, tint, tint * 0.12, tint * 0.12, tint * 0.12], i * 6);
     }
     line.geometry.attributes.position.needsUpdate = true;
     line.geometry.attributes.color.needsUpdate = true;
@@ -486,17 +507,19 @@ function setPulse(focus) {
   for (const o of selected) {
     if (o.name === 'RAINLAB_PUMP_POWER_CABLE') continue; // Physical cable retains its material; the relation is a separate green guide.
     const isWater = o.name === 'RAINLAB_WATER';
-    const k = isWater
-      ? o.name === focus
-        ? 1
-        : 0.14
-      : o.name === 'RAINLAB_TANK_BOTTOM'
-        ? 0.08
-        : SUBTLE_EMIT.test(o.name)
-          ? 0.045
-          : phases[current]?.id === 'plant'
-            ? 0.45
-            : 1;
+    const k = o.name.startsWith('RAINLAB_EC5')
+      ? 0.38
+      : isWater
+        ? o.name === focus
+          ? 1
+          : 0.14
+        : o.name === 'RAINLAB_TANK_BOTTOM'
+          ? 0.08
+          : SUBTLE_EMIT.test(o.name)
+            ? 0.045
+            : phases[current]?.id === 'plant'
+              ? 0.45
+              : 1;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of mats) {
       if (!m || m.emissive === undefined || seen.has(m)) continue;
@@ -690,13 +713,11 @@ function select(index, { preview = false, instant = false, part = null, focus = 
   const ghostEntries = [];
   meshes.forEach((o, i) => {
     o.position.copy(ends[i]);
-    if (matches(o.name, phase.hide)) {
-      o.visible = false;
-      return;
-    }
-    const to = isolating && !selectedSet.has(o) ? 0.16 : 1;
+    const to = matches(o.name, phase.hide) ? 0 : isolating && !selectedSet.has(o) ? 0.16 : 1;
     const from = o.userData.ghostOpacity ?? 1;
-    ghostEntries.push({ mesh: o, from, to });
+    // Dense gravel/root layers otherwise accumulate into an opaque ghost.
+    const opacity = to > 0 && to < 1 && /GRAVEL|ROOT/.test(o.name) ? 0.035 : to;
+    ghostEntries.push({ mesh: o, from, to: opacity });
   });
 
   root.updateMatrixWorld(true);
@@ -835,8 +856,42 @@ async function boot() {
     fabric: 0xa19d80,
     gravel: 0x93917d,
   };
+  // Surface detailing only: retain the EC-5 geometry and dimensions from the GLB.
+  const sensorLabel = document.createElement('canvas');
+  sensorLabel.width = 512;
+  sensorLabel.height = 256;
+  const label = sensorLabel.getContext('2d');
+  label.fillStyle = '#242927';
+  label.fillRect(0, 0, 512, 256);
+  label.strokeStyle = '#454e48';
+  label.lineWidth = 3;
+  label.strokeRect(20, 20, 472, 216);
+  label.fillStyle = '#bac4bb';
+  label.font = '500 32px sans-serif';
+  label.fillText('METER', 48, 93);
+  label.font = '600 64px sans-serif';
+  label.fillText('EC-5', 45, 171);
+  const sensorMap = new THREE.CanvasTexture(sensorLabel);
+  sensorMap.colorSpace = THREE.SRGBColorSpace;
+  sensorMap.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   root.traverse((o) => {
     if (!o.isMesh) return;
+    if (o.name === 'RAINLAB_EC5_HEAD') {
+      o.geometry = o.geometry.clone();
+      o.geometry.computeBoundingBox();
+      const box = o.geometry.boundingBox;
+      const size = box.getSize(new THREE.Vector3());
+      const axes = ['x', 'y', 'z'].sort((a, b) => size[b] - size[a]);
+      const pos = o.geometry.attributes.position;
+      const uv = new Float32Array(pos.count * 2);
+      const v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        uv[i * 2] = (v[axes[0]] - box.min[axes[0]]) / size[axes[0]];
+        uv[i * 2 + 1] = (v[axes[1]] - box.min[axes[1]]) / size[axes[1]];
+      }
+      o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    }
     const materials = (Array.isArray(o.material) ? o.material : [o.material]).map((source) => {
       const m = source.clone(),
         name = m.name.replace('RAINLAB_', '').replace(/\.\d+$/, '');
@@ -847,6 +902,16 @@ async function boot() {
       if (m.isMeshPhysicalMaterial && ['hdpe', 'anthracite', 'edge'].includes(name)) {
         m.clearcoat = 0.5;
         m.clearcoatRoughness = 0.25;
+      }
+      if (o.name === 'RAINLAB_EC5_HEAD') {
+        m.map = sensorMap;
+        m.color.setHex(0xffffff);
+        m.roughness = 0.46;
+        m.metalness = 0.04;
+      }
+      if (o.name.startsWith('RAINLAB_EC5_PRONG')) {
+        m.roughness = 0.3;
+        m.metalness = 0.65;
       }
       // A single front-sided water volume: no alpha hash, transmission pass or shadow noise.
       if (name === 'water')
@@ -1096,6 +1161,19 @@ renderer.setAnimationLoop((now) => {
     leaderLine.visible = vis;
     leaderDot.visible = vis;
   }
+  const centre = new THREE.Vector3();
+  for (const mesh of meshes) {
+    if ((mesh.userData.ghostOpacity ?? 1) >= 1) {
+      mesh.renderOrder = mesh.name === 'RAINLAB_WATER' ? 2 : 0;
+      continue;
+    }
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    centre
+      .copy(mesh.geometry.boundingSphere.center)
+      .applyMatrix4(mesh.matrixWorld)
+      .applyMatrix4(camera.matrixWorldInverse);
+    mesh.renderOrder = 100 + centre.z;
+  }
   renderer.render(scene, camera);
 });
 function visualAudit() {
@@ -1154,9 +1232,6 @@ window.rainlab = {
   get cycleOn() {
     return cycle.visible;
   },
-  get scrollyOn() {
-    return scrolly.on;
-  },
   get state() {
     return {
       phase: phases[current]?.id,
@@ -1183,169 +1258,6 @@ window.rainlab = {
     };
   },
 };
-// Scrollytelling de la galería (feedback r10b): la NUBE está anclada al capítulo ACTIVO —se
-// posiciona sobre la esquina del image panel que da al texto. (Las gotas 2D se QUITARON por
-// decisión de Hermann 2026-09-08: «don't do the water drop on the images, maybe it causes lag» —
-// el cloud canvas quedaba corriendo sobre los renders; la nube se conserva.) Al cambiar de
-// capítulo la nube se desliza con fundido (~700 ms) — nunca se arrastra físicamente por la
-// página. Es un canvas 2D (sin WebGL), solo dibuja cuando la galería está realmente en pantalla
-// y se oculta con prefers-reduced-motion.
-const scrolly = (() => {
-  const section = $('documentation');
-  if (reduced)
-    return {
-      get on() {
-        return false;
-      },
-      tick() {},
-    };
-  const canvas = document.createElement('canvas');
-  canvas.className = 'scrolly-canvas';
-  canvas.setAttribute('aria-hidden', 'true');
-  document.body.append(canvas);
-  const ctx = canvas.getContext('2d');
-  const DPR = Math.min(devicePixelRatio || 1, 1.5);
-  let W = 0;
-  let H = 0;
-  const fit = () => {
-    W = innerWidth;
-    H = innerHeight;
-    canvas.width = Math.round(W * DPR);
-    canvas.height = Math.round(H * DPR);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  };
-  fit();
-  addEventListener('resize', fit);
-  let articles = [];
-  const measure = () => {
-    articles = [...section.querySelectorAll('.chapter')].map((el) => ({
-      el,
-      h3: el.querySelector('h3'),
-      img: el.querySelector('img'),
-    }));
-  };
-  measure();
-  new ResizeObserver(measure).observe(section);
-  // Punto de ancla: esquina del image panel más próxima al texto ("la nube suelta el agua
-  // siempre del lado del texto"), calculado en tiempo real porque el lado alterna con el scroll.
-  // (Con la lluvia 2D quitada, la nube es el único elemento dibujado.)
-  const anchorOf = (a, img) => {
-    const h3 = a.h3.getBoundingClientRect();
-    const textOnLeft = h3.left + h3.width / 2 <= img.left + img.width / 2;
-    return {
-      x: textOnLeft ? img.left + img.width * 0.22 : img.right - img.width * 0.22,
-      // Feedback r10c: inset vertical 26–52 px desde el borde del image panel (menos "pegada").
-      y: img.top + 26 + Math.min(26, img.height * 0.06),
-      img,
-    };
-  };
-  const cloudX0 = Math.min(0.82 * W, Math.max(0.18 * W, W * 0.5));
-  const cloud = { x: cloudX0, y: 0, fromX: cloudX0, fromY: 0, alpha: 0 };
-  // Feedback r10c: escala -10% adicional y alphas a 0.65–0.68 (atmosférico, no protagonista).
-  const PUFFS = [
-    [0, 2, 23, 0.68],
-    [-21, 6, 16, 0.65],
-    [21, 5, 18, 0.65],
-    [-9, -8, 15, 0.67],
-    [11, -7, 14, 0.67],
-  ];
-  const CLOUD_C = [246, 249, 250]; // blanco roto, no puro
-  // (Las gotas 2D se eliminaron aquí — decisión de Hermann 2026-09-08 por rendimiento.)
-  // La sección se observa con margen negativo: sin esto, un borde que toca exactamente el
-  // viewport (rect.top === innerHeight) reporta isIntersecting:true y la lluvia se dibujaba
-  // sobre el visor 3D en TODAS las fases (regresión detectada en el set r10).
-  let scrollyIn = false;
-  const vis = new IntersectionObserver((e) => (scrollyIn = !!e[0].isIntersecting), {
-    rootMargin: '-90px 0px -90px 0px',
-  });
-  vis.observe(section);
-  let anchor = -1; // índice del capítulo activo
-  let anchorAt = 0; // instante del último cambio de capítulo
-  const SWITCH_MS = 700; // nube: deslizar con fundido
-  let last = 0;
-  let inView = false;
-  return {
-    get on() {
-      return scrollyIn;
-    },
-    tick(now) {
-      if (!scrollyIn) {
-        if (inView) {
-          ctx.clearRect(0, 0, W, H);
-          inView = false;
-        }
-        return;
-      }
-      // Cinturón y tirantes: el estado del IO solo da entrada; el rect de la sección manda.
-      const sr = section.getBoundingClientRect();
-      if (sr.top >= H - 60 || sr.bottom <= 60) {
-        if (inView) ctx.clearRect(0, 0, W, H);
-        inView = false;
-        return;
-      }
-      inView = true;
-      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
-      last = now;
-      // Capítulo activo: el más cercano al centro del viewport (peso máximo).
-      const mid = H / 2;
-      let best = -1;
-      let bestW = 0;
-      for (let i = 0; i < articles.length; i++) {
-        const r = articles[i].el.getBoundingClientRect();
-        const w = Math.max(0, 1 - Math.abs(r.top + r.height / 2 - mid) / (H * 0.9));
-        if (w > bestW) {
-          bestW = w;
-          best = i;
-        }
-      }
-      if (best < 0) return;
-      const a = articles[best];
-      const img = a.img.getBoundingClientRect();
-      if (best !== anchor) {
-        anchor = best;
-        anchorAt = now;
-        cloud.fromX = cloud.x;
-        cloud.fromY = cloud.y;
-      }
-      const ac = anchorOf(a, img);
-      const t = (now - anchorAt) / SWITCH_MS;
-      // Nube: desliza desde su posición anterior y hace fade in (casi 0 en el cambio).
-      cloud.alpha = t >= 1 ? 1 : t > 0.2 ? (t - 0.2) / 0.8 : t / 0.2;
-      if (t < 1) {
-        const e = t * t * (3 - 2 * t); // ease in-out
-        cloud.x = cloud.fromX + (ac.x - cloud.fromX) * e;
-        cloud.y = cloud.fromY + (ac.y - cloud.fromY) * e;
-      } else {
-        cloud.x += (ac.x - cloud.x) * Math.min(1, dt * 3);
-        cloud.y += (ac.y - cloud.y) * Math.min(1, dt * 3);
-      }
-      ctx.clearRect(0, 0, W, H);
-      // Nube puffs: blancos rotos, semi-transparentes (capa secundaria).
-      for (const [dx, dy, r, a] of PUFFS) {
-        const g = ctx.createRadialGradient(
-          cloud.x + dx,
-          cloud.y + dy,
-          2,
-          cloud.x + dx,
-          cloud.y + dy,
-          r,
-        );
-        g.addColorStop(0, `rgba(${CLOUD_C},${a * cloud.alpha})`);
-        g.addColorStop(0.55, `rgba(230,236,239,${a * 0.8 * cloud.alpha})`);
-        g.addColorStop(1, 'rgba(220,227,231,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(cloud.x + dx, cloud.y + dy, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    },
-  };
-})();
-const rainLoop = (now) => {
-  scrolly.tick(now);
-  requestAnimationFrame(rainLoop);
-};
-requestAnimationFrame(rainLoop);
 boot().catch(showError);
 
 // Only the viewer/documentation boundary snaps; the editorial page scrolls freely.
