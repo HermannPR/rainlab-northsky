@@ -111,7 +111,7 @@ const fs = require('node:fs');
     await settle();
     assert.equal((await page.evaluate(() => window.rainlab.visualAudit())).water.opacity, 0.65);
     const urls = await page.locator('.chapter img').evaluateAll((imgs) => imgs.map((i) => i.src));
-    assert.equal(urls.length, 12);
+    assert.equal(urls.length, 13);
     for (const url of urls) {
       const response = await page.request.get(url);
       assert.equal(response.status(), 200);
@@ -129,7 +129,7 @@ const fs = require('node:fs');
       await page
         .locator('.chapter img')
         .evaluateAll((imgs) => imgs.filter((i) => i.naturalWidth > 0).length),
-      12,
+      13,
     );
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.reload({ waitUntil: 'networkidle' });

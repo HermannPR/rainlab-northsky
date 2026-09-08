@@ -83,9 +83,9 @@ const fs = require('fs');
     throw Error('Discarded gallery cloud still exists');
   const fichaCount = await page.locator('.chapter-spec').count();
   if (fichaCount !== 3) throw Error(`Expected 3 component explanations, got ${fichaCount}`);
-  // Cierre arquitectónico (r12): 12 capítulos en total, el impacto lleva 5 verbos.
+  // Cierre arquitectónico (r12) + tamaños S/M/L (r21): 13 capítulos, el impacto lleva 5 verbos.
   const chapterCount = await page.locator('.chapter').count();
-  if (chapterCount !== 12) throw Error(`Expected 12 chapters, got ${chapterCount}`);
+  if (chapterCount !== 13) throw Error(`Expected 13 chapters, got ${chapterCount}`);
   const verbCount = await page.locator('.chapter-verbs .verb').count();
   if (verbCount !== 5) throw Error(`Expected 5 verbs in impact chapter, got ${verbCount}`);
   // Stepper de secciones (petición Hermann 2026-09-08): el scroll nunca deja la escena
