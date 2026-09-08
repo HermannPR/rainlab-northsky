@@ -384,10 +384,7 @@ const cycle = (() => {
   pearls.renderOrder = 7;
   pearls.frustumCulled = false;
   pearls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  pearls.instanceColor = new THREE.InstancedBufferAttribute(
-    new Float32Array(DROPS * 3).fill(1),
-    3,
-  );
+  pearls.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(DROPS * 3).fill(1), 3);
   const pearlI = pearls.instanceColor.array;
   group.add(pearls);
   // El nivel del agua simula la reserva que sube con la lluvia y baja al bombear
@@ -400,9 +397,7 @@ const cycle = (() => {
     }
   };
   const hAt = (t) =>
-    t < 0.2 ? 70 + (150 - 70) * (t / 0.2)
-    : t < 0.43 ? 150
-    : 150 - (150 - 90) * ((t - 0.43) / 0.57);
+    t < 0.2 ? 70 + (150 - 70) * (t / 0.2) : t < 0.43 ? 150 : 150 - (150 - 90) * ((t - 0.43) / 0.57);
   // Etapas para el subtítulo, por fracción de longitud recorrida.
   const stages = [
     [0, cum[1] / totalLen, '1 · Lluvia'],
@@ -950,6 +945,21 @@ async function boot() {
       }
       text.append(card);
     }
+    if (chapter.verbs) {
+      const verbs = document.createElement('div');
+      verbs.className = 'chapter-verbs';
+      for (const [verb, desc] of chapter.verbs) {
+        const item = document.createElement('div');
+        item.className = 'verb';
+        const strong = document.createElement('strong');
+        strong.textContent = verb;
+        const span = document.createElement('span');
+        span.textContent = desc;
+        item.append(strong, span);
+        verbs.append(item);
+      }
+      text.append(verbs);
+    }
     if (chapter.phase) {
       const b = document.createElement('button');
       b.textContent = 'Explorar en 3D →';
@@ -1233,10 +1243,9 @@ const scrolly = (() => {
   // viewport (rect.top === innerHeight) reporta isIntersecting:true y la lluvia se dibujaba
   // sobre el visor 3D en TODAS las fases (regresión detectada en el set r10).
   let scrollyIn = false;
-  const vis = new IntersectionObserver(
-    (e) => (scrollyIn = !!e[0].isIntersecting),
-    { rootMargin: '-90px 0px -90px 0px' },
-  );
+  const vis = new IntersectionObserver((e) => (scrollyIn = !!e[0].isIntersecting), {
+    rootMargin: '-90px 0px -90px 0px',
+  });
   vis.observe(section);
   let anchor = -1; // índice del capítulo activo
   let anchorAt = 0; // instante del último cambio de capítulo

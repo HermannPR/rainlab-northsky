@@ -266,6 +266,28 @@
       "image": "web/plaza.jpg",
       "title": "Un jardín en la plaza",
       "copy": "Propuesta conceptual: grupos de módulos organizan zonas de descanso en un espacio público, conservando corredores libres entre las agrupaciones."
+    },
+    {
+      "image": "web/arch-hero.jpg",
+      "title": "Del objeto al espacio",
+      "copy": "Una infraestructura que también es jardín. El mismo módulo de 800 × 600 × 800 mm se repite sobre una terraza de hotel como gabinete exterior terminado: cada unidad guarda su reserva de agua y su propio drenaje, sin sala técnica ni conexión enterrada entre módulos."
+    },
+    {
+      "image": "web/arch-system.jpg",
+      "title": "No es un plantero. Es un sistema.",
+      "copy": "Un módulo cuida un jardín; tres definen una terraza; cinco en línea marcan el ritmo de un atrio. Cada unidad aporta 82,5 L de reserva, su bomba y sus sensores; la instalación se configura en obra, sin tocar los módulos."
+    },
+    {
+      "image": "web/arch-impact.jpg",
+      "title": "Por qué importa",
+      "copy": "Una superficie vegetal con cabida en la ciudad: capta su propia lluvia, la almacena y la devuelve a la planta. Los módulos se alinean de fábrica y la costura entre unidades queda discreta.",
+      "verbs": [
+        ["CAPTA", "0,2912 m² de superficie; 10 mm de lluvia = 2,912 L"],
+        ["ALMACENA", "82,5 L brutos; techo del reparto, 103,125 L; reserva útil, 53,625 L"],
+        ["MONITOREA", "EC-5 a 150 mm de profundidad; OTT PLS en el depósito"],
+        ["REUTILIZA", "0,10 L/min ilustrativos; goteo por anillo de 4 emisores"],
+        ["ESCALA", "unidades independientes, sin tubería común entre módulos"]
+      ]
     }
   ]
 }

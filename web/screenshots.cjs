@@ -13,6 +13,8 @@
 // follaje: ~29 px reales de margen sobre la hoja más alta, medidos por píxel), caída de
 // lluvia visible en etapa 1 (arco inicial 0.86→1.08 ≈ 110 px de caída sobre el sustrato),
 // inactivo ruta 0.28 / perlas 0.42 (etapa activa se distingue antes).
+// VERSIÓN 7 (cierre arquitectónico r12): 14/15/16 = capítulos nuevos 9/10/11 (arch-hero,
+// arch-system, arch-impact) con la nube scrolly — mismo patrón que 12-gallery-cloud.
 const { chromium } = require('@playwright/test');
 const fs = require('fs');
 (async () => {
@@ -136,6 +138,26 @@ const fs = require('fs');
     { timeout: 25000 },
   );
   await shot('13-cycle-stage3-final', 300);
+  // 14/15/16: cierre arquitectónico — capítulos nuevos 9, 10 y 11 de la galería con la nube scrolly.
+  for (const [idx, name] of [
+    [9, '14-arch-hero'],
+    [10, '15-arch-system'],
+    [11, '16-arch-impact'],
+  ]) {
+    await page.evaluate((i) => {
+      window.rainlab.select(0);
+      document.querySelectorAll('.chapter')[i].scrollIntoView({ block: 'center' });
+    }, idx);
+    await page.waitForFunction(() => window.rainlab.scrollyOn, { timeout: 10000 });
+    await page.waitForFunction(
+      (i) => document.querySelectorAll('.chapter')[i].querySelector('img').complete,
+      idx,
+      { timeout: 10000 },
+    );
+    await page.waitForTimeout(2200);
+    await page.screenshot({ path: `${base}/${name}.png` });
+    console.log(name);
+  }
   console.log(JSON.stringify({ errors }));
   await browser.close();
   if (errors.length) process.exitCode = 1;

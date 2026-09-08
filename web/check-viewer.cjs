@@ -83,6 +83,11 @@ const fs = require('fs');
     throw Error('Scrollytelling cloud not active over gallery');
   const fichaCount = await page.locator('.chapter-spec').count();
   if (fichaCount !== 2) throw Error(`Expected 2 fichas of lámina, got ${fichaCount}`);
+  // Cierre arquitectónico (r12): 12 capítulos en total, el impacto lleva 5 verbos.
+  const chapterCount = await page.locator('.chapter').count();
+  if (chapterCount !== 12) throw Error(`Expected 12 chapters, got ${chapterCount}`);
+  const verbCount = await page.locator('.chapter-verbs .verb').count();
+  if (verbCount !== 5) throw Error(`Expected 5 verbs in impact chapter, got ${verbCount}`);
   // Stepper de secciones (petición Hermann 2026-09-08): el scroll nunca deja la escena
   // "a medio scroll" — bajar desde el visor lleva a la documentación entera y subir
   // desde allí devuelve al visor completo (la mirilla de scrollRestoration también
