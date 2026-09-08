@@ -1,0 +1,40 @@
+const {chromium,firefox}=require('@playwright/test');
+const fs=require('fs');
+(async()=>{
+ const engine=process.argv[2]||'chromium';
+ const browser=await (engine==='firefox'?firefox:chromium).launch(engine==='firefox'?{headless:true}:{headless:true,channel:'chromium',args:['--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
+ await page.waitForFunction(()=>document.body.dataset.status==='ready',{timeout:60000});
+ await page.waitForFunction(()=>!window.rainlab.state.transition);
+ const phases=[];
+ for(let i=0;i<9;i++){
+  await page.evaluate(i=>window.rainlab.select(i),i);
+  await page.waitForFunction(()=>!window.rainlab.state.transition);
+  await page.waitForTimeout(230);
+  const state=await page.evaluate(()=>window.rainlab.state);
+  state.title=await page.locator('#product-title').textContent();phases.push(state);
+  await page.screenshot({path:`../reports/web-${state.phase}.png`});
+ }
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!window.rainlab.state.transition);
+ await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');
+ await page.waitForFunction(()=>!window.rainlab.state.transition);
+ if((await page.evaluate(()=>window.rainlab.state.phase))!=='tank')throw Error('Rapid arrow navigation failed');
+ await page.locator('#nav-toggle').hover();await page.waitForTimeout(300);
+ await page.locator('#feature-list button').nth(6).click();await page.mouse.move(1300,700);await page.waitForFunction(()=>!window.rainlab.state.transition);
+ if((await page.evaluate(()=>window.rainlab.state.phase))!=='pls')throw Error('Pinned tab did not persist');
+ await page.evaluate(()=>window.rainlab.select(3));await page.waitForFunction(()=>!window.rainlab.state.transition);
+ await page.mouse.move(1000,700);await page.mouse.down();await page.mouse.move(1200,680,{steps:20});await page.mouse.up();await page.waitForTimeout(1800);
+ if((await page.evaluate(()=>window.rainlab.state.phase))!=='tank')throw Error('Dragging triggered component selection');
+ await page.screenshot({path:`../reports/web-water-orbit-${engine}.png`});
+ await page.mouse.move(400,950);
+ await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>!window.rainlab.state.transition);
+ await page.screenshot({path:'../reports/web-mobile.png'});
+ const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
+ if(overflow)throw Error('Mobile horizontal overflow');
+ const images=await page.locator('.chapter img').evaluateAll(imgs=>imgs.map(i=>({src:i.src,complete:i.complete})));
+ fs.writeFileSync(`../reports/web-check-${engine}.json`,JSON.stringify({errors,phases,mobileOverflow:overflow,images},null,2));
+ console.log(JSON.stringify({errors,phases:phases.map(p=>({id:p.phase,parts:p.selected.length,title:p.title})),mobileOverflow:overflow}));
+ await browser.close();if(errors.length)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exit(1)});

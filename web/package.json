@@ -1,0 +1,15 @@
+{
+  "name": "rainlab-northsky-web",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "python -m http.server 4173 -d .",
+    "preview": "python -m http.server 4173 -d ."
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
+  }
+}
