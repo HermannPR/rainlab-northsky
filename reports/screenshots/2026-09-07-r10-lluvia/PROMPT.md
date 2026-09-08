@@ -1,4 +1,19 @@
-# Feedback ronda 10 — segunda pasada (r10b)
+# Feedback ronda 10 — segunda pasada (r10b) + polish r10c
+
+## r10c — polish final aplicado (sistema congelado a partir de aquí)
+
+Tras la revisión de r10b (que **pasó los criterios de aceptación**: 01–09 sin lluvia,
+09-mobile limpio, 11 confinado al módulo, 12 anclado al capítulo con zona segura,
+renders sin texto), se aplicó solo polish y **se congela el sistema lluvia/nube**:
+
+1. Galería nube: escala −10% adicional, alphas 0.65–0.68, inset vertical 26–52 px desde el borde superior del image panel.
+2. Galería lluvia: presencia −15% (alpha 0.43), clipping al image rect estricto (sin cambios).
+3. Overflow lluvia: longitud ±25% por gota, brillo ±20% (vertexColors, se lee como opacidad), deriva lateral mínima por gota (−0.012…0.012), posición de spawn y zona del módulo sin cambios.
+4. Overflow nube: opacidad .8 → .72; ni más blanca ni más grande.
+
+Este set es el r10c: capturas re-generadas tras ese polish. Verificar que **no hay regresión** respecto a la pasada r10b (01–09 cero lluvia, 11 sobre el módulo, 12 en la esquina del image panel) y que el efecto se siente atmosférico, no protagonista.
+
+
 
 ## Qué pasó entre la ronda 10 y esta re-shot
 

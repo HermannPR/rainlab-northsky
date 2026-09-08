@@ -202,13 +202,13 @@ const rain = (() => {
       puff(-0.07, 0.07, -0.06, 0.09),
       puff(0.12, 0.1, -0.09, 0.07),
     ]),
-    // Feedback r10b: gris frío translúcido (nada de blanco puro "emoji").
+    // Feedback r10b/r10c: gris frío translúcido (nada de blanco puro "emoji"), 0.72 de opacidad.
     new THREE.MeshStandardMaterial({
       color: 0xd7dbde,
       roughness: 1,
       metalness: 0,
       transparent: true,
-      opacity: 0.8,
+      opacity: 0.72,
     }),
   );
   cloud.position.y = 1.22;
@@ -218,10 +218,12 @@ const rain = (() => {
   const Y0 = 1.1; // base de la nube
   const Y1 = 0.62; // interior del módulo (el agua cae al área de cultivo)
   const positions = new Float32Array(DROPS * 6);
+  const colors = new Float32Array(DROPS * 6 * 3);
   const line = new THREE.LineSegments(
     new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({
       color: 0xb9d6e2,
+      vertexColors: true, // variación de brillo por gota (feedback r10c) — se lee como opacidad
       transparent: true,
       opacity: 0.65, // feedback r10b: 60–75%
       depthWrite: false,
@@ -231,6 +233,10 @@ const rain = (() => {
   line.geometry.setAttribute(
     'position',
     new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage),
+  );
+  line.geometry.setAttribute(
+    'color',
+    new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage),
   );
   line.frustumCulled = false;
   group.add(line);
@@ -242,7 +248,9 @@ const rain = (() => {
     d.z = rnd(-0.24, 0.24);
     d.y = Y0 - rnd(0, 0.12);
     d.speed = rnd(0.9, 1.9); // variación un poco mayor (feedback r10b)
-    d.len = rnd(0.05, 0.11); // longitud por gota (feedback r10b)
+    d.len = rnd(0.065, 0.105); // longitud ±25% (feedback r10c)
+    d.vx = rnd(-0.012, 0.012); // deriva lateral mínima por gota (feedback r10c)
+    d.tint = 0.82 + Math.random() * 0.18; // brillo ±20% (feedback r10c)
   };
   for (let i = 0; i < DROPS; i++) spawn((drops[i] = {}));
   let last = 0;
@@ -253,11 +261,13 @@ const rain = (() => {
     for (let i = 0; i < DROPS; i++) {
       const d = drops[i];
       d.y -= d.speed * dt;
-      d.x += 0.02 * dt; // ligera deriva del viento
+      d.x += d.vx * dt;
       if (d.y < Y1) spawn(d);
       positions.set([d.x, d.y, d.z, d.x, d.y + d.len, d.z], i * 6);
+      colors.set([d.tint, d.tint, d.tint, d.tint, d.tint, d.tint], i * 6);
     }
     line.geometry.attributes.position.needsUpdate = true;
+    line.geometry.attributes.color.needsUpdate = true;
   };
   return group;
 })();
@@ -972,25 +982,27 @@ const scrolly = (() => {
     const textOnLeft = h3.left + h3.width / 2 <= img.left + img.width / 2;
     return {
       x: textOnLeft ? img.left + img.width * 0.22 : img.right - img.width * 0.22,
-      y: img.top + Math.min(30, img.height * 0.07),
+      // Feedback r10c: inset vertical 26–52 px desde el borde del image panel (menos "pegada").
+      y: img.top + 26 + Math.min(26, img.height * 0.06),
       img,
     };
   };
   const cloudX0 = Math.min(0.82 * W, Math.max(0.18 * W, W * 0.5));
   const cloud = { x: cloudX0, y: 0, fromX: cloudX0, fromY: 0, alpha: 0 };
+  // Feedback r10c: escala -10% adicional y alphas a 0.65–0.68 (atmosférico, no protagonista).
   const PUFFS = [
-    [0, 2, 26, 0.75],
-    [-23, 7, 18, 0.72],
-    [23, 6, 20, 0.72],
-    [-10, -9, 17, 0.74],
-    [12, -8, 15, 0.74],
+    [0, 2, 23, 0.68],
+    [-21, 6, 16, 0.65],
+    [21, 5, 18, 0.65],
+    [-9, -8, 15, 0.67],
+    [11, -7, 14, 0.67],
   ];
   const CLOUD_C = [246, 249, 250]; // blanco roto, no puro
   const DROPS = 30;
   const drops = [];
   const spawn = (d, img) => {
     d.x = img.left + img.width * (0.12 + Math.random() * 0.76);
-    d.y = img.top + 8 + Math.random() * 26;
+    d.y = img.top + 34 + Math.random() * 28;
     d.vx = (Math.random() - 0.5) * 20;
     d.vy = 60 + Math.random() * 90;
     d.len = 10 + Math.random() * 9;
@@ -1094,8 +1106,9 @@ const scrolly = (() => {
       }
       // Gotas: gravedad suave, sin viento transversal; mueren al salir de la imagen o al
       // tocar su borde inferior → nunca sobre texto, título, ficha o CTA.
+      // Feedback r10c: presencia -15% (capa más secundaria).
       ctx.lineWidth = 1;
-      ctx.strokeStyle = `rgba(124,175,206,${0.5 * rainA})`;
+      ctx.strokeStyle = `rgba(124,175,206,${0.43 * rainA})`;
       ctx.lineCap = 'round';
       ctx.beginPath();
       for (const d of drops) {
