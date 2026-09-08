@@ -977,7 +977,7 @@ async function boot() {
           polygonOffsetUnits: -2,
         });
         m.onBeforeCompile = (shader) => {
-          shader.uniforms.uWaterTime = { value: 0 };
+          shader.uniforms.uWaterTime = waterTime;
           shader.vertexShader = shader.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vWaterWorldPos;')
             .replace(
@@ -1008,7 +1008,7 @@ async function boot() {
             .replace(
               '#include <tonemapping_fragment>',
               `{
-  float fr = pow( 1.0 - clamp( dot( normalize( normal ), normalize( -vViewPosition ) ), 0.0, 1.0 ), 3.0 );
+  float fr = pow( 1.0 - clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0.0, 1.0 ), 3.0 );
   gl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 0.60, 0.78, 0.86 ), fr * 0.55 );
   gl_FragColor.a *= ( 0.72 + 0.6 * fr );
 }
@@ -1199,6 +1199,8 @@ new ResizeObserver(resize).observe(canvas.parentElement);
 let dirty = true;
 let lastNow = null;
 let waterShader = null;
+const waterTime = { value: 0 };
+let lastWaterFrame = 0;
 renderer.setAnimationLoop((now) => {
   // Paso acotado por frame: las animaciones acumulan tiempo — un frame estancado (GC,
   // compilación de shaders al cambiar de material transparente) no salta transiciones ni
@@ -1290,9 +1292,14 @@ renderer.setAnimationLoop((now) => {
   }
   // Ondulación del agua (v2): el reloj avanza solo en vivo — con reduced-motion el agua
   // queda estática como el resto de las animaciones.
-  if (waterShader && !reduced) {
-    waterShader.uniforms.uWaterTime.value = now / 1000;
-    dirty = true;
+  if (waterShader && !reduced && !document.hidden && now - lastWaterFrame >= 33) {
+    const water = meshes.find((o) => o.name === 'RAINLAB_WATER');
+    const rect = canvas.getBoundingClientRect();
+    if (water?.visible && water.material.opacity > 0 && rect.bottom > 0 && rect.top < innerHeight) {
+      waterTime.value = now / 1000;
+      lastWaterFrame = now;
+      dirty = true;
+    }
   }
   if (!dirty) return;
   dirty = false;
@@ -1357,6 +1364,7 @@ function visualAudit() {
       width: leaderLine.material.linewidth,
     },
     water: {
+      time: waterTime.value,
       opacity: water.material.opacity,
       transparent: water.material.transparent,
       depthWrite: water.material.depthWrite,

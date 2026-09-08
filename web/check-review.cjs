@@ -20,6 +20,31 @@ const fs = require('node:fs');
       page.waitForFunction(
         () => !window.rainlab.state.transition && !window.rainlab.visualAudit().ghostTransition,
       );
+    await page.evaluate(() => window.rainlab.select(4, { instant: true }));
+    await settle();
+    const hiddenTime = await page.evaluate(() => window.rainlab.visualAudit().water.time);
+    await page.waitForTimeout(120);
+    assert.equal(
+      await page.evaluate(() => window.rainlab.visualAudit().water.time),
+      hiddenTime,
+      'Hidden water kept animating',
+    );
+    await page.evaluate(() => window.rainlab.select(3, { instant: true }));
+    await settle();
+    await page.waitForFunction(
+      (before) => window.rainlab.visualAudit().water.time > before,
+      hiddenTime,
+    );
+    await page.evaluate(() => document.getElementById('documentation').scrollIntoView());
+    await page.waitForTimeout(100);
+    const offscreenTime = await page.evaluate(() => window.rainlab.visualAudit().water.time);
+    await page.waitForTimeout(120);
+    assert.equal(
+      await page.evaluate(() => window.rainlab.visualAudit().water.time),
+      offscreenTime,
+      'Offscreen water kept animating',
+    );
+    await page.evaluate(() => window.scrollTo(0, 0));
     // Hidden destination parts must fade, including interrupted reverse transitions.
     await page.evaluate(() => window.rainlab.select(3, { instant: true }));
     await settle();
