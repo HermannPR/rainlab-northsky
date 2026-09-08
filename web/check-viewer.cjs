@@ -83,6 +83,33 @@ const fs = require('fs');
     throw Error('Scrollytelling cloud not active over gallery');
   const fichaCount = await page.locator('.chapter-spec').count();
   if (fichaCount !== 2) throw Error(`Expected 2 fichas of lámina, got ${fichaCount}`);
+  // Stepper de secciones (petición Hermann 2026-09-08): el scroll nunca deja la escena
+  // "a medio scroll" — bajar desde el visor lleva a la documentación entera y subir
+  // desde allí devuelve al visor completo (la mirilla de scrollRestoration también
+  // comprueba que al entrar la página empieza arriba).
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  if (!(await page.evaluate(() => window.scrollY === 0)))
+    throw Error('Page did not start at top on entry');
+  await page.mouse.wheel(0, 700);
+  await page.waitForFunction(
+    () => Math.abs(window.scrollY - document.getElementById('documentation').offsetTop) < 4,
+    null,
+    { timeout: 6000 },
+  );
+  // El scroll suave del snap sigue animando cuando el assert se cumple (y≈998 ya pasa);
+  // un wheel inmediato en ese instante lo descarta Chromium. Esperar 2 frames estables.
+  await page.waitForFunction(
+    async () => {
+      const y = window.scrollY;
+      await new Promise((r) => requestAnimationFrame(r));
+      return window.scrollY === y;
+    },
+    null,
+    { timeout: 4000 },
+  );
+  await page.mouse.wheel(0, -700);
+  await page.waitForFunction(() => window.scrollY <= 4, null, { timeout: 6000 });
   const images = await page
     .locator('.chapter img')
     .evaluateAll((imgs) => imgs.map((i) => ({ src: i.src, complete: i.complete })));

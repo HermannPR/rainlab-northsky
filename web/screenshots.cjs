@@ -9,6 +9,10 @@
 // VERSIÓN 5 (ronda r11b polish, review r11): 13 pasó a tres tomas por etapa del ciclo —
 // 13-cycle-stage1 / stage3 / stage4 (perlas −37%, opacidades suaves, tramo activo brillante,
 // framing con margen sobre el follaje).
+// VERSIÓN 6 (ronda r11c, review r11b): tomas "-final" — cámara 3.0→3.3 (sin clipping del
+// follaje: ~29 px reales de margen sobre la hoja más alta, medidos por píxel), caída de
+// lluvia visible en etapa 1 (arco inicial 0.86→1.08 ≈ 110 px de caída sobre el sustrato),
+// inactivo ruta 0.28 / perlas 0.42 (etapa activa se distingue antes).
 const { chromium } = require('@playwright/test');
 const fs = require('fs');
 (async () => {
@@ -119,19 +123,19 @@ const fs = require('fs');
     null,
     { timeout: 25000 },
   );
-  await shot('13-cycle-stage4', 300);
+  await shot('13-cycle-stage4-final', 300);
   await page.waitForFunction(
     () => document.getElementById('phase-note').textContent.includes('1 · Lluvia'),
     null,
     { timeout: 25000 },
   );
-  await shot('13-cycle-stage1', 300);
+  await shot('13-cycle-stage1-final', 300);
   await page.waitForFunction(
     () => document.getElementById('phase-note').textContent.includes('3 · Se almacena'),
     null,
     { timeout: 25000 },
   );
-  await shot('13-cycle-stage3', 300);
+  await shot('13-cycle-stage3-final', 300);
   console.log(JSON.stringify({ errors }));
   await browser.close();
   if (errors.length) process.exitCode = 1;

@@ -1,42 +1,89 @@
-# RainLab Northsky — Revisión ronda 7 (set 2026-09-07-r7-pulido)
+# RainLab Northsky — Revisión ronda 11c (set 2026-09-08-r11c-cycle-final)
 
-Ronda de PULIDO (decisión de Hermann): no tocar arquitectura, tema oscuro ni composición global. El trabajo está en cámara 02, consistencia de materiales y en que el lenguaje **ámbar = pieza seleccionada / verde = relación-origen** sea imposible de confundir.
+Ronda que responde al **review r11b** del pase visual del ciclo "Cómo funciona".
+Si pase → **congelar también CÓMO FUNCIONA** y, según la recomendación del
+revisor, **parar el visor principal** (el siguiente salto de valor es el cierre
+arquitectónico de la página, NEXT_STEPS §5 ítem 5). Todo lo de 01–12 sigue
+congelado e intacto ("no tocar salvo regresión real"). A petición de Hermann
+(2026-09-08) entra además el **stepper de secciones** (bajada/subida de scroll
+sin medio-scroll — validado por navegación, dentro del mismo ronda).
+Importante: la etapa 1 es animación a 16 s/vuelta — cada captura es un instante.
 
-## CAMBIOS desde la ronda 6
+## CAMBIOS desde r11b (dentro de la fase cycle; nada más se tocó)
 
-1. **02-plant**: la cámara ahora calcula el encuadre con la planta COMPLETA (1843 piezas: tronco, ramas, **hojas y arándanos incluidos**; antes solo tronco/ramas/sustrato, por eso la copa se cortaba arriba). El follaje entra con margen. Además las hojas/arándanos/cáliz ya NO se tiñen de ámbar pleno: reciben una **emisión ámbar sutil (pico ~14%)** que conserva su color (verde y azul); tronco, ramas y sustrato mantienen el ámbar pleno.
-2. **01-overview**: modelo movido 36 px a la izquierda y 30 px hacia arriba (encuadre de la base con más aire).
-3. **04-tank / agua**: el agua **ya no recibe ámbar pleno** (era la causa del aspecto crema/pálido). Ahora solo un velo sutil (~14%) y **conserva su azul verdoso**; el depósito (TANK_BOTTOM) sigue ámbar pleno como pieza de la fase.
-4. **05/06/07 línea de relación**: color **verde claro #9CC47E** con grosor 2 px (antes 1 px #629a56) y ahora con un **punto verde luminoso en la posición original** de la pieza. La línea es la que va del centroide de la pieza hacia su lugar de origen.
-5. **Ghost bajo la zona de texto**: el desvanecido máximo bajo la columna izquierda (texto) baja de 8% a **5%** (05/06/03).
-6. **03**: la pieza EC-5 se aleja un 15% en la vista de enfoque (fitScale 1.15) para que no llene tanto el encuadre.
-7. **08-menu**: los botones usan **etiquetas cortas dedicadas a la navegación** (RainLab · Northsky + sustrato · Drenaje · Depósito · Bomba + riego · EC-5 · OTT PLS · Rebosaderos · Electrónica), fuente 10 px, espaciado .07em y el activo se marca con **subrayado verde #9CC47E de 2 px**. Los títulos grandes de cada fase siguen exactamente igual.
-8. **09-móvil**: menor hueco entre texto y modelo (~50 px menos; el follaje sigue sin tocar el título) y la barra inferior subida a 26 px.
-9. **10-galeria**: botón "Explorar en 3D →" en **verde #486838**, menos espacio entre título e imágenes (30 px) y las imágenes con **+6% de contraste**.
-10. Regla nueva permanente: el **cable/área de la bomba que se ve ámbar** (ej. en 07) ES parte de las piezas seleccionadas — ámbar = pieza; el cable fino verde claro es la LÍNEA de relación. No confundir ambos.
+1. **Framing con margen real (2.8→3.0 era aprox)**: cámara 3.0 → **3.3**. Medido
+   por píxel, no por parámetro: primera fila con contenido (x 120–1280, sin
+   logo/EXPLORAR) a **29 px** sobre la hoja más alta en las tres tomas (rango
+   pedido: 20–30 px). Con 3.2 quedaba a 13 px — a más distancia el follaje
+   pierde presencia sin ganar nada.
+2. **Etapa 1 = lluvia de verdad**: la ruta arranca más arriba — P[0] de 0.86 a
+   **1.08** (caída ≈ 0.3 m ≈ **110 px de caída visible** sobre la superficie del
+   sustrato) para que "1 · Lluvia" se lea como agua cayendo (review r11b pidió
+   80–120 px). Sin nube nueva y sin tocar el rain/cloud congelado: la caída se
+   conecta al punto de infiltración (misma columna x=0.08, y=0.775).
+3. **Diferenciación más temprana**: tramo activo 100%, **ruta inactiva 0.28**
+   (antes 0.35, pedido 25–30%) y **perlas inactivas 0.42** (antes 0.55, pedido
+   40–45%). La etapa activa se distingue antes y mejor; el resto de la ruta
+   sigue presente (guía secundaria, agua en todo el recorrido).
+4. **Stepper de secciones** (petición Hermann, viewer.js): el scroll nunca deja
+   la escena "a medio scroll" — bajar desde el visor lleva a la documentación
+   entera y subir desde allí devuelve al visor por completo. Se arma solo con
+   gestos del usuario (wheel/touch) para no interferir con enlaces y pruebas;
+   `scrollRestoration` manual: al entrar la página empieza arriba.
+   Compruébalo con tu navegador: desliza (o tecla) entre ambas secciones.
+5. Capturas: `13-cycle-stage1-final / stage3-final / stage4-final` (esperando
+   el subtítulo de etapa, +300 ms). Total: **15 capturas** (01–12 sin cambios).
 
-## Qué se ESPERA ver en cada imagen (referencia anti falso-positivo)
+## Validación por píxel hecha en local (que el revisor puede repetir)
 
-| Nº | Archivo | Qué debe verse | Qué NO debe verse (falso positivo) |
-|---|---|---|---|
-| 01 | 01-overview | Modelo con base alejada del borde inferior y margen arriba; árbol verde+azul (sin pulso: overview no resalta) | Modelo tocando el borde inferior o cortado arriba |
-| 02 | 02-plant | Copa COMPLETA con margen superior (20-30 px); hojas VERDES y arándanos azules con un velo cálido sutil; ramas/tronco/sustrato ámbar visible | Copa cortada por el borde; hojas amarillas de neón o "quemadas" |
-| 03 | 03-orbit-pulse | EC-5 ámbar pulando ANCLADO a la pieza (no se despega al orbitar); pieza ~40-45 % del alto; resto del modelo muy tenue bajo la zona de texto | El resalte flotando o moviéndose distinto a la pieza |
-| 04 | 04-tank | Agua **azul verdosa** translúcida (no crema); fondo del tanque (TANK_BOTTOM) ámbar pulsante | Agua amarilla/crema; volumen del agua sin azul |
-| 05 | 05-ec5-ghost | Sensor EC-5 protagonista y pulsando; línea fina verde clara + punto verde en SU lugar original; geometría alrededor casi invisible (5 % bajo texto) | Línea amarilla; punto confundido con la pieza |
-| 06 | 06-pls-ghost | Sonda OTT PLS separada; línea verde + punto verde en su guía original | Véase 05: ninguna línea visible o confundida |
-| 07 | 07-pulse-pump | Bomba (cuerpo + cable) ámbar pleno en su posición exagerada; línea verde subiendo hasta el anillo original | Línea amarilla (incluido el cable ámbar enrollado al cuerpo — eso es pieza seleccionada) |
-| 08 | 08-menu-open | Menú superior en UNA sola línea con etiquetas cortas; activo con subrayado 2 px verde | Etiquetas partidas en 2 líneas; menú en 2 filas |
-| 09 | 09-mobile-plant | Móvil: título arriba con margen, planta completa + pulso debajo, hueco reducido; footer con botón "Detalles" visible | Follaje encima del título; hueco enorme entre texto y modelo |
-| 10 | 10-gallery | Botón "Explorar en 3D →" verde; imagen a 30 px del heading; imágenes con algo más de contraste | Botón gris/negro; hueco grande entre título y primera imagen |
+- **Margen**: primera fila de contenido = 29 (ver arriba). ✓
+- **Lluvia etapa 1**: cadena de perlas en y=127–237 px (110 px de recorrido
+  vertical en el aire), conectada en la superficie del sustrato (x≈922),
+  brillante: p99 tealness de la zona de caída = 71 vs 47.5 (etapa 3) y 50.5
+  (etapa 4) — el tramo activo es el más luminoso. ✓
+- **Etapa activa**: tramo brillante en tanque/bomba se mide más luminoso por
+  etapas: 64 (activada etapa 1) → 89.5 (etapa 3) → 97.5 (etapa 4). ✓
+- **Nivel del depósito**: la superficie del agua (borde BW, gradiente máx.)
+  se midió en filas distintas: superficie visible a **684 px (etapa 1, h≈78
+  mm) → 652 px (etapa 3, h=150 mm) → 656 px (etapa 4, h≈142 mm)**; el borde
+  y el dif z muestran la superficie subiendo/sintiendo la bomba. Coherente
+  con la curva h(t): lluvia → 70 (sube), acumula → 150 (alto), bomba → 142
+  (bajando). El nivel cambia de forma coherente entre tomas. ✓
+- **Regresión 01–12**: 01/07/08/09/10/12 pixel-identicos; 03/04/05/06/11
+  difieren solo por instantes de animación (pulso/ghost/lluvia). ✓
+- `npm test` verde (10 fases, entrada/salida cycle, ficha, scrollytelling,
+  stepper, móvil) y `check-overflow` verde. ✓
 
-## Ideas / tips para mejorar el DISEÑO (imprescindible)
+## Qué revisar por imagen (referencia)
 
-Da al menos 1 idea por imagen (marcada 01…10) sobre diseño visual: composición, jerarquía tipográfica, materiales, gamificación destacada de "abre tu jardín". Sé concreto y factible en el visor web (sin rediseños). Se suma a las anteriores.
+- **01–12**: sin cambios (congeladas en r11). Si algo cambió, es regresión.
+- **13-cycle-stage1-final**: caída visible arriba a la izquierda sobre la
+  planta (perlas en el aire → superficie → sustrato); margen de 20–30 px
+  sobre la hoja más alta; tramo activo (entrada) brillante; nivel del
+  depósito BAJO (lluvia llegando, antes de acumular).
+- **13-cycle-stage3-final**: tramo infiltración→depósito brillante; nivel del
+  depósito ALTO (150 mm) — acumulado.
+- **13-cycle-stage4-final**: tramo bomba→riser→filtro→válvula→goteo brillante;
+  nivel empezando a DESCENDER respecto a stage3 (bombando).
+- En las tres: 48 perlas pequeñas repartidas por toda la ruta, ruta teal
+  tenue como guía secundaria, producto protagonista.
 
-## Resultado que esperamos
+## Aceptación esperada
 
-1. **Los 10 puntos de la lista anterior, resueltos o no — y confirma cada uno con el motivo**. Si un punto sigue mal, indica la imagen y qué ve.
-2. **Top 5 priorizado** de mejoras para la siguiente ronda (ya es pulido fino).
-3. **3 riesgos** del estado actual.
-4. **Qué confirmas como resuelto** (para no devolver feedback duplicado).
+- Margen real de 20–30 px sobre el follaje en las tres tomas (lo que mande:
+  la captura final sobre el valor teórico).
+- Etapa 1 = lluvia (caída visible conectada al punto de infiltración, sin
+  nube nueva, sin tocar rain/cloud congelado).
+- Etapa activa 100% / ruta inactiva 25–30% / perlas inactivas 40–45%.
+- Nivel del depósito coherente: stage1 bajo → stage3 alto → stage4 bajando.
+- Stepper de secciones: al entrar arriba; bajar llega entero a documentación;
+  subir desde allí vuelve entero al visor; nunca medio-scroll.
+- 0 regresiones 01–12.
+
+## Si pasa
+
+Congelar la fase "Cómo funciona" (y con ella TODO el visor-web, salvo bugs
+reales). La próxima iteración del revisor (r12…) no debería tocar el visor:
+siguiente salto = **cierre arquitectónico de la página** (NEXT_STEPS §5, ítem 5).
+Hilos §1–4 (modelo Blender, perf, vídeo 15–20 s, lámina PDF, publicación) siguen
+pendientes según hilo de trabajo.

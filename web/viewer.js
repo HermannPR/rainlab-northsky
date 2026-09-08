@@ -284,7 +284,8 @@ const cycle = (() => {
   // Puntos de la ruta (mundo, metros, Y-up), anclados al modelo del generador:
   // bajo el gotero este para cerrar el bucle en la misma columna de infiltración.
   const P = [
-    [0.08, 0.86, 0], // 0 lluvia en el aire
+    [0.08, 1.08, 0], // 0 lluvia en el aire — la caída (~0.3 m ≈ 80–120 px en esta cámara)
+    // hace que "1 · Lluvia" se lea como agua cayendo sin añadir un meteorológico (review r11b)
     [0.08, 0.775, 0], // 1 superficie del sustrato
     [0.08, 0.36, 0], // 2 percolación (sustrato → célula drenante 0.414 → cassette 0.3675)
     [0, 0.14, 0], // 3 entrada al depósito (cerca de la superficie, entre h=90 y 150)
@@ -421,7 +422,8 @@ const cycle = (() => {
     const [A, B] = s;
     for (let i = 0; i < DROPS; i++) {
       const phi = frac(t * spd[i] + off[i] + i / DROPS);
-      let g = phi >= A && phi <= B ? 1 : 0.55;
+      // inactivo a 0.42 (antes 0.55) — la etapa activa se distingue antes (review r11b)
+      let g = phi >= A && phi <= B ? 1 : 0.42;
       if (s[2] === '1 · Lluvia' && (phi < 0.03 || phi > 0.99)) g = Math.min(1.35, g * 1.35);
       pearlI[i * 3] = pearlI[i * 3 + 1] = pearlI[i * 3 + 2] = g;
     }
@@ -431,7 +433,8 @@ const cycle = (() => {
       const u = k / (NSAMP - 1);
       const e1 = A === 0 ? 1 : smooth01((u - (A - r)) / (2 * r));
       const e2 = B === 1 ? 1 : 1 - smooth01((u - (B - r)) / (2 * r));
-      const g = 0.35 + 0.65 * Math.min(e1, e2);
+      // inactivo a 0.28 (antes 0.35) — ruta secundaria más baja (review r11b)
+      const g = 0.28 + 0.72 * Math.min(e1, e2);
       lineCol[k * 3] = lineCol[k * 3 + 1] = lineCol[k * 3 + 2] = g;
     }
     lineGeo.attributes.color.needsUpdate = true;
@@ -1323,3 +1326,42 @@ const rainLoop = (now) => {
 };
 requestAnimationFrame(rainLoop);
 boot().catch(showError);
+
+// Cierre de secciones en dos pasos: el visor (hero) y la documentación.
+// Nunca dejar la escena "a medio scroll": bajar desde el visor lleva a la
+// documentación del todo; subir desde allí devuelve al visor por completo.
+// Solo se arma con gestos del usuario (wheel/touch) para no interferir con la
+// navegación programática (enlaces, pruebas); con prefers-reduced-motion el
+// reajuste es instantáneo, sin animación.
+(() => {
+  const doc = document.getElementById('documentation');
+  if (!doc) return;
+  history.scrollRestoration = 'manual';
+  if (!location.hash) window.scrollTo(0, 0);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let dir = 0;
+  let timer = 0;
+  const maySnap = () => {
+    const docTop = doc.offsetTop;
+    const y = window.scrollY;
+    if (y <= 20 || y >= docTop) return; // en una sección completa: libre
+    window.scrollTo({ top: dir > 0 ? docTop : 0, behavior: reduced ? 'auto' : 'smooth' });
+  };
+  const arm = (d) => {
+    if (d !== 0) dir = d;
+    clearTimeout(timer);
+    timer = setTimeout(maySnap, 180);
+  };
+  window.addEventListener('wheel', (e) => arm(e.deltaY > 0 ? 1 : -1), { passive: true });
+  let lastTouchY = 0;
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      const ty = e.touches && e.touches.length ? e.touches[0].clientY : lastTouchY;
+      const delta = lastTouchY ? lastTouchY - ty : 0;
+      lastTouchY = ty;
+      arm(delta > 4 ? 1 : delta < -4 ? -1 : 0);
+    },
+    { passive: true },
+  );
+})();
