@@ -78,11 +78,29 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vector = a => new THREE.Vector3(...a);
 let root, phases = [], current = 0, pinned = 0, transition = null, ghostAnim = null, titleTimer, previewTimer;
 const meshes = [], raycaster = new THREE.Raycaster();
-let selected = [], anchor = new THREE.Vector3(), pointerStart = null;
+let selected = [], pointerStart = null;
 const base = new Map();
 // Línea fina didáctica: pieza enfocada → su ubicación original (feedback de diseño 05/06/07).
 const leaderLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x629a56,transparent:true,opacity:.9,depthTest:false}));l.frustumCulled=false;l.visible=false;scene.add(l);return l;})();
 const leaderBase=new THREE.Vector3();
+// Resalte de pieza: pulso amarillo ámbar en el emissive del material de las piezas enfocadas (sustituye al focus-dot DOM, que se movía raro al orbitar).
+let pulseParts=[]; // materiales activos: {m, baseEm, baseInt}
+function setPulse(){
+  for(const p of pulseParts){p.m.emissive.setHex(p.baseEm);p.m.emissiveIntensity=p.baseInt;}
+  pulseParts=[];
+  if(!selected.length||selected.length>60)return; // plant (177 piezas) es la fase completa: no pulsa
+  const seen=new Set();
+  for(const o of selected){
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    for(const m of mats){
+      if(!m||m.emissive===undefined||seen.has(m))continue;
+      seen.add(m);
+      pulseParts.push({m,baseEm:m.emissive.getHex(),baseInt:m.emissiveIntensity??1});
+      m.emissive.setHex(0xFFC63F);
+      if(reduced)m.emissiveIntensity=(m.emissiveIntensity??1)*.72;
+    }
+  }
+}
 // Nombre y función de cada pieza enfocable; al hacer clic el título grande muestra el nombre y el texto su función.
 const PARTS = {
   WATER:['Agua almacenada','El estado DEMO inicia en h = 200 mm: Z de agua 255 mm y 82,50 L brutos. El volumen neto queda pendiente de calibración física.'],
@@ -164,7 +182,6 @@ function select(index, {preview = false, instant = false, part = null} = {}) {
   for(const o of selected) bounds.union(new THREE.Box3().setFromObject(o));
   const target = bounds.isEmpty() ? vector(phase.target) : bounds.getCenter(new THREE.Vector3());
   if(current===0 || phase.fixedTarget) target.copy(vector(phase.target));
-  anchor.copy(target);
   const size = bounds.isEmpty() ? new THREE.Vector3(.2,.2,.2) : bounds.getSize(new THREE.Vector3());
   const vfov = THREE.MathUtils.degToRad(camera.fov);
   const hfov = 2*Math.atan(Math.tan(vfov/2)*camera.aspect);
@@ -185,6 +202,7 @@ function select(index, {preview = false, instant = false, part = null} = {}) {
     const b=new THREE.Vector3();selected.forEach(o=>b.add(base.get(o)));b.multiplyScalar(1/selected.length);
     leaderBase.copy(b);leaderLine.visible=true;
   } else leaderLine.visible=false;
+  setPulse();
   transition={start:performance.now(),duration:instant||reduced?0:1000,starts,ends,from:camera.position.clone(),to:pos,fromTarget:controls.target.clone(),target};
   renderer.shadowMap.needsUpdate=true;dirty=true;
   controls.enabled=false;
@@ -255,6 +273,8 @@ renderer.setAnimationLoop(now=>{
   if(ghostAnim){const t=Math.min(1,(now-ghostAnim.start)/ghostAnim.duration);const e=t*t*(3-2*t);for(const en of ghostAnim.entries)setGhost(en.mesh,en.from+(en.to-en.from)*e);if(t===1)ghostAnim=null;}
   if(controls.update())moved=true;
   if(moved){renderer.shadowMap.needsUpdate=true;dirty=true;}
+  // Pulso amarillo ámbar: respiración sinusoidal suave (~1s); con reduced-motion queda estático (1 render, sin bucle).
+  if(pulseParts.length&&!reduced){const k=.55+.45*Math.sin(now*.006);for(const p of pulseParts)p.m.emissiveIntensity=p.baseInt*k;dirty=true;}
   if(!dirty)return;dirty=false;
   if(leaderLine.visible&&selected.length){
     const c=new THREE.Vector3();selected.forEach(o=>c.add(o.position));c.multiplyScalar(1/selected.length);
@@ -262,10 +282,7 @@ renderer.setAnimationLoop(now=>{
     pa.setXYZ(0,c.x,c.y,c.z);pa.setXYZ(1,leaderBase.x,leaderBase.y,leaderBase.z);pa.needsUpdate=true;
     leaderLine.visible=c.distanceTo(leaderBase)>.02;
   }
-  const point=anchor.clone().project(camera);const rect=canvas.getBoundingClientRect();
-  $('focus-dot').hidden=current===0||point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
-  $('focus-dot').style.left=`${(point.x*.5+.5)*rect.width}px`;$('focus-dot').style.top=`${(-point.y*.5+.5)*rect.height}px`;
   renderer.render(scene,camera);
 });
-window.rainlab={select,get state(){return {phase:phases[current]?.id,transition:!!transition,selected:selected.map(o=>o.name),meshCount:meshes.length,camera:camera.position.toArray(),target:controls.target.toArray()};},get perf(){const i=renderer.info;return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),caps:renderer.capabilities.isWebGL2,renderBBox:[renderer.domElement.width,renderer.domElement.height]};}};
+window.rainlab={select,get state(){return {phase:phases[current]?.id,transition:!!transition,selected:selected.map(o=>o.name),meshCount:meshes.length,pulse:pulseParts.length>0,pulseIntensity:pulseParts[0]?.m.emissiveIntensity??null,camera:camera.position.toArray(),target:controls.target.toArray()};},get perf(){const i=renderer.info;return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),caps:renderer.capabilities.isWebGL2,renderBBox:[renderer.domElement.width,renderer.domElement.height]};}};
 boot().catch(showError);
