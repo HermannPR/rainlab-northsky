@@ -202,11 +202,19 @@ const rain = (() => {
       puff(-0.07, 0.07, -0.06, 0.09),
       puff(0.12, 0.1, -0.09, 0.07),
     ]),
-    new THREE.MeshStandardMaterial({ color: 0xf2f4f1, roughness: 1, metalness: 0 }),
+    // Feedback r10b: gris frío translúcido (nada de blanco puro "emoji").
+    new THREE.MeshStandardMaterial({
+      color: 0xd7dbde,
+      roughness: 1,
+      metalness: 0,
+      transparent: true,
+      opacity: 0.8,
+    }),
   );
   cloud.position.y = 1.22;
+  cloud.scale.setScalar(0.8); // -20% de tamaño (feedback r10b)
   group.add(cloud);
-  const DROPS = 120;
+  const DROPS = 90; // -25% de gotas (feedback r10b)
   const Y0 = 1.1; // base de la nube
   const Y1 = 0.62; // interior del módulo (el agua cae al área de cultivo)
   const positions = new Float32Array(DROPS * 6);
@@ -215,7 +223,7 @@ const rain = (() => {
     new THREE.LineBasicMaterial({
       color: 0xb9d6e2,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.65, // feedback r10b: 60–75%
       depthWrite: false,
       toneMapped: false,
     }),
@@ -233,7 +241,8 @@ const rain = (() => {
     d.x = rnd(-0.36, 0.36);
     d.z = rnd(-0.24, 0.24);
     d.y = Y0 - rnd(0, 0.12);
-    d.speed = rnd(1, 1.8);
+    d.speed = rnd(0.9, 1.9); // variación un poco mayor (feedback r10b)
+    d.len = rnd(0.05, 0.11); // longitud por gota (feedback r10b)
   };
   for (let i = 0; i < DROPS; i++) spawn((drops[i] = {}));
   let last = 0;
@@ -246,7 +255,7 @@ const rain = (() => {
       d.y -= d.speed * dt;
       d.x += 0.02 * dt; // ligera deriva del viento
       if (d.y < Y1) spawn(d);
-      positions.set([d.x, d.y, d.z, d.x, d.y + 0.07 * d.speed, d.z], i * 6);
+      positions.set([d.x, d.y, d.z, d.x, d.y + d.len, d.z], i * 6);
     }
     line.geometry.attributes.position.needsUpdate = true;
   };
@@ -913,10 +922,13 @@ window.rainlab = {
     };
   },
 };
-// Scrollytelling de la galería: una nube pequeña suelta gotas con gravedad al pasar sobre las
-// imágenes. La nube se posiciona en el lado del texto de la sección activa —que alterna de
-// lado al hacer scroll— y se desvanece hacia el lado nuevo "poco a poco" según avanza el scroll.
-// Es un canvas 2D (sin WebGL), queda fuera de la vista y se oculta con prefers-reduced-motion.
+// Scrollytelling de la galería (feedback r10b): la nube y la lluvia están ancladas al capítulo
+// ACTIVO —se posicionan sobre la esquina del image panel que da al texto y las gotas nunca salen
+// del rectángulo de la imagen (zona segura: ni título, ni párrafos, ni ficha, ni CTA). Al cambiar
+// de capítulo la nube se desliza con fundido (~700 ms) y la lluvia desaparece, se reposiciona y
+// reaparece (200 + 350 ms) — nunca se arrastra físicamente por la página. Es un canvas 2D (sin
+// WebGL), solo dibuja cuando la galería está realmente en pantalla y se oculta con
+// prefers-reduced-motion.
 const scrolly = (() => {
   const section = $('documentation');
   if (reduced)
@@ -934,7 +946,6 @@ const scrolly = (() => {
   const DPR = Math.min(devicePixelRatio || 1, 1.5);
   let W = 0;
   let H = 0;
-  let scrollyIn = false;
   const fit = () => {
     W = innerWidth;
     H = innerHeight;
@@ -944,40 +955,60 @@ const scrolly = (() => {
   };
   fit();
   addEventListener('resize', fit);
-  // Columna de texto por capítulo: el centro de su título da el lado "del texto".
-  // La columna solo cambia con el ancho, así que se mide al redimensionar la sección.
   let articles = [];
   const measure = () => {
-    articles = [...section.querySelectorAll('.chapter')].map((el) => {
-      const head = el.querySelector('h3');
-      const cr = head.getBoundingClientRect();
-      return { el, textX: cr.left + cr.width / 2 };
-    });
+    articles = [...section.querySelectorAll('.chapter')].map((el) => ({
+      el,
+      h3: el.querySelector('h3'),
+      img: el.querySelector('img'),
+    }));
   };
   measure();
   new ResizeObserver(measure).observe(section);
-  const cloud = { x: W * 0.72, y: 0.13, targetX: 0 };
-  const PUFFS = [
-    [0, 2, 30, 0.95],
-    [-27, 8, 21, 0.9],
-    [27, 7, 23, 0.9],
-    [-12, -11, 20, 0.92],
-    [14, -9, 18, 0.92],
-  ];
-  const DROPS = 42;
-  const drops = [];
-  const spawn = (d, k) => {
-    // Viento hacia el lado de la imagen (opuesto al texto), con dispersión de la nube.
-    const dir = W / 2 - cloud.x ? Math.sign(W / 2 - cloud.x) : 1;
-    d.x = cloud.x + k * 62;
-    d.y = cloud.y * H + k * 10;
-    d.vx = dir * (30 + Math.random() * 55) + (Math.random() - 0.5) * 12;
-    d.vy = 70 + Math.random() * 120;
-    d.life = 0;
+  // Punto de ancla: esquina del image panel más próxima al texto ("la nube suelta el agua
+  // siempre del lado del texto"), calculado en tiempo real porque el lado alterna con el scroll.
+  const anchorOf = (a, img) => {
+    const h3 = a.h3.getBoundingClientRect();
+    const textOnLeft = h3.left + h3.width / 2 <= img.left + img.width / 2;
+    return {
+      x: textOnLeft ? img.left + img.width * 0.22 : img.right - img.width * 0.22,
+      y: img.top + Math.min(30, img.height * 0.07),
+      img,
+    };
   };
-  for (let i = 0; i < DROPS; i++) spawn((drops[i] = {}), i / DROPS - 0.5);
-  const vis = new IntersectionObserver((e) => (scrollyIn = !!e[0].isIntersecting));
+  const cloudX0 = Math.min(0.82 * W, Math.max(0.18 * W, W * 0.5));
+  const cloud = { x: cloudX0, y: 0, fromX: cloudX0, fromY: 0, alpha: 0 };
+  const PUFFS = [
+    [0, 2, 26, 0.75],
+    [-23, 7, 18, 0.72],
+    [23, 6, 20, 0.72],
+    [-10, -9, 17, 0.74],
+    [12, -8, 15, 0.74],
+  ];
+  const CLOUD_C = [246, 249, 250]; // blanco roto, no puro
+  const DROPS = 30;
+  const drops = [];
+  const spawn = (d, img) => {
+    d.x = img.left + img.width * (0.12 + Math.random() * 0.76);
+    d.y = img.top + 8 + Math.random() * 26;
+    d.vx = (Math.random() - 0.5) * 20;
+    d.vy = 60 + Math.random() * 90;
+    d.len = 10 + Math.random() * 9;
+  };
+  for (let i = 0; i < DROPS; i++) spawn((drops[i] = {}), { left: 0, right: W, top: 0 });
+  // La sección se observa con margen negativo: sin esto, un borde que toca exactamente el
+  // viewport (rect.top === innerHeight) reporta isIntersecting:true y la lluvia se dibujaba
+  // sobre el visor 3D en TODAS las fases (regresión detectada en el set r10).
+  let scrollyIn = false;
+  const vis = new IntersectionObserver(
+    (e) => (scrollyIn = !!e[0].isIntersecting),
+    { rootMargin: '-90px 0px -90px 0px' },
+  );
   vis.observe(section);
+  let anchor = -1; // índice del capítulo activo
+  let anchorAt = 0; // instante del último cambio de capítulo
+  const SWITCH_MS = 700; // nube: deslizar con fundido
+  let rainedOnce = true;
   let last = 0;
   let inView = false;
   return {
@@ -992,58 +1023,88 @@ const scrolly = (() => {
         }
         return;
       }
+      // Cinturón y tirantes: el estado del IO solo da entrada; el rect de la sección manda.
+      const sr = section.getBoundingClientRect();
+      if (sr.top >= H - 60 || sr.bottom <= 60) {
+        if (inView) ctx.clearRect(0, 0, W, H);
+        inView = false;
+        return;
+      }
       inView = true;
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
       last = now;
-      // Peso por capítulo: cercanía al centro del viewport → la nube se desplaza
-      // de forma continua y smooth al pasar de un capítulo al siguiente.
+      // Capítulo activo: el más cercano al centro del viewport (peso máximo).
       const mid = H / 2;
-      let tx = 0;
-      let tw = 0;
-      for (const a of articles) {
-        const r = a.el.getBoundingClientRect();
+      let best = -1;
+      let bestW = 0;
+      for (let i = 0; i < articles.length; i++) {
+        const r = articles[i].el.getBoundingClientRect();
         const w = Math.max(0, 1 - Math.abs(r.top + r.height / 2 - mid) / (H * 0.9));
-        tx += a.textX * w;
-        tw += w;
+        if (w > bestW) {
+          bestW = w;
+          best = i;
+        }
       }
-      cloud.targetX = tw ? Math.min(0.82 * W, Math.max(0.18 * W, tx / tw)) : cloud.targetX;
-      cloud.x += (cloud.targetX - cloud.x) * Math.min(1, dt * 2.4);
+      if (best < 0) return;
+      const a = articles[best];
+      const img = a.img.getBoundingClientRect();
+      if (best !== anchor) {
+        anchor = best;
+        anchorAt = now;
+        cloud.fromX = cloud.x;
+        cloud.fromY = cloud.y;
+        rainedOnce = false;
+      }
+      const ac = anchorOf(a, img);
+      const t = (now - anchorAt) / SWITCH_MS;
+      // Nube: desliza desde su posición anterior y hace fade in (casi 0 en el cambio).
+      cloud.alpha = t >= 1 ? 1 : t > 0.2 ? (t - 0.2) / 0.8 : t / 0.2;
+      if (t < 1) {
+        const e = t * t * (3 - 2 * t); // ease in-out
+        cloud.x = cloud.fromX + (ac.x - cloud.fromX) * e;
+        cloud.y = cloud.fromY + (ac.y - cloud.fromY) * e;
+      } else {
+        cloud.x += (ac.x - cloud.x) * Math.min(1, dt * 3);
+        cloud.y += (ac.y - cloud.y) * Math.min(1, dt * 3);
+      }
+      // Lluvia: fade out 200 ms → respawn en la nueva imagen → fade in 350 ms.
+      const rainA = t < 0.29 ? Math.max(0, 1 - t / 0.29) : Math.min(1, (t - 0.29) / 0.5);
+      if (t >= 0.29 && !rainedOnce) {
+        rainedOnce = true;
+        for (const d of drops) spawn(d, img);
+      }
       ctx.clearRect(0, 0, W, H);
-      // Nube: cinco esferas suaves con gradiente radial.
+      // Nube puffs: blancos rotos, semi-transparentes (capa secundaria).
       for (const [dx, dy, r, a] of PUFFS) {
         const g = ctx.createRadialGradient(
           cloud.x + dx,
-          cloud.y * H + dy,
+          cloud.y + dy,
           2,
           cloud.x + dx,
-          cloud.y * H + dy,
+          cloud.y + dy,
           r,
         );
-        g.addColorStop(0, `rgba(255,255,255,${a})`);
-        g.addColorStop(0.55, `rgba(244,246,247,${a * 0.85})`);
-        g.addColorStop(1, 'rgba(230,234,236,0)');
+        g.addColorStop(0, `rgba(${CLOUD_C},${a * cloud.alpha})`);
+        g.addColorStop(0.55, `rgba(230,236,239,${a * 0.8 * cloud.alpha})`);
+        g.addColorStop(1, 'rgba(220,227,231,0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(cloud.x + dx, cloud.y * H + dy, r, 0, Math.PI * 2);
+        ctx.arc(cloud.x + dx, cloud.y + dy, r, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Gotas: gravedad + viento; mueren y reaparecen al llegar abajo.
+      // Gotas: gravedad suave, sin viento transversal; mueren al salir de la imagen o al
+      // tocar su borde inferior → nunca sobre texto, título, ficha o CTA.
       ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(124,175,206,0.55)';
+      ctx.strokeStyle = `rgba(124,175,206,${0.5 * rainA})`;
       ctx.lineCap = 'round';
       ctx.beginPath();
       for (const d of drops) {
-        d.life += dt;
-        d.vy += 900 * dt;
-        d.vy = Math.min(d.vy, 950);
+        d.vy = Math.min(d.vy + 900 * dt, 950);
         d.x += d.vx * dt;
         d.y += d.vy * dt;
-        const reach = H * 0.93;
-        if (d.y > reach || d.life > 9) {
-          spawn(d, Math.random() - 0.5);
-        }
+        if (d.y > img.bottom || d.x < img.left - 8 || d.x > img.right + 8) spawn(d, img);
         ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - d.vx * 0.03, d.y - d.vy * 0.045);
+        ctx.lineTo(d.x - d.vx * 0.03, d.y - d.len);
       }
       ctx.stroke();
     },

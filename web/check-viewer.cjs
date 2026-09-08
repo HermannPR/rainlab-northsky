@@ -18,6 +18,11 @@ const fs = require('fs');
   });
   await page.waitForFunction(() => document.body.dataset.status === 'ready', { timeout: 60000 });
   await page.waitForFunction(() => !window.rainlab.state.transition);
+  // Regresión r10b: con la página arriba (viso 3D activo, galería fuera de pantalla) el
+  // scrollytelling debe estar APAGADO — el IO reportaba isIntersecting con el rect tocando
+  // el borde inferior exacto y la lluvia 2D se dibujaba sobre TODAS las fases del visor.
+  if (await page.evaluate(() => window.rainlab.scrollyOn))
+    throw Error('Scrollytelling must be OFF while viewer is at top of page');
   const phases = [];
   for (let i = 0; i < 9; i++) {
     await page.evaluate((i) => window.rainlab.select(i), i);
