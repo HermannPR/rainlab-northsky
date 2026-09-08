@@ -611,71 +611,26 @@ body > footer {
     120px 120px;
   background-position: center;
 }
-/* Invitación a navegar (Hermann 2026-09-08): píldora "Haz clic" + teclas ← → en PC.
-   Se oculta con la primera interacción real del usuario. */
-#invite {
-  position: absolute;
-  left: 50%;
-  bottom: 78px;
-  transform: translateX(-50%);
-  z-index: 9;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  border: 1px solid rgba(137, 181, 208, 0.4);
-  border-radius: 999px;
-  background: rgba(23, 43, 59, 0.72);
-  color: rgba(248, 248, 248, 0.92);
-  font:
-    600 13px/1 Manrope,
-    sans-serif;
-  letter-spacing: 0.02em;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  white-space: nowrap;
+/* Invitación a navegar (Hermann 2026-09-08, r16): PULSA el botón de la derecha (#next)
+   en lugar de una píldora genérica — el ojo encuentra el control real. El pulso se
+   apaga con la primera interacción real del usuario (clase .inviting desde JS). */
+#next.inviting {
+  animation: nextLead 2.4s ease-in-out infinite;
 }
-#invite:hover {
-  border-color: #9cc47e;
+#next.inviting:hover {
+  animation: none;
 }
-.invite-keys {
-  display: inline-flex;
-  gap: 4px;
-  margin-left: 2px;
-}
-#invite kbd {
-  padding: 3px 7px;
-  border: 1px solid rgba(156, 196, 126, 0.65);
-  border-radius: 4px;
-  font:
-    600 11px/1 Manrope,
-    sans-serif;
-  color: #9cc47e;
-}
-#invite:not([hidden]) {
-  animation: invitePulse 2.8s ease-in-out infinite;
-}
-@keyframes invitePulse {
+@keyframes nextLead {
   0%,
   100% {
-    transform: translateX(-50%);
     box-shadow: 0 0 0 0 rgba(156, 196, 126, 0);
   }
   50% {
-    transform: translateX(-50%);
-    box-shadow: 0 0 0 9px rgba(156, 196, 126, 0.14);
+    box-shadow: 0 0 0 11px rgba(156, 196, 126, 0.2);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #invite:not([hidden]) {
+  #next.inviting {
     animation: none;
-  }
-}
-@media (pointer: coarse) {
-  .invite-keys {
-    display: none;
-  }
-  #invite {
-    bottom: 68px;
   }
 }

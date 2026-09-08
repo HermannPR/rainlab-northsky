@@ -120,8 +120,7 @@ const fs = require('fs');
   const distAfter = Math.hypot(...after.camera.map((v, i) => v - after.target[i]));
   // La rueda no controla la cámara 3D: el cíclico de cámara puede girar, pero ni el
   // encuadre (distancia) ni el target cambian por un wheel.
-  if (Math.abs(distBefore - distAfter) > 1e-3)
-    throw Error('Wheel zoomed the 3D camera');
+  if (Math.abs(distBefore - distAfter) > 1e-3) throw Error('Wheel zoomed the 3D camera');
   if (before.target.some((v, i) => Math.abs(v - after.target[i]) > 1e-6))
     throw Error('Wheel moved the camera target');
   await page.waitForTimeout(800);

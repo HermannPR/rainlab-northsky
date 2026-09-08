@@ -614,11 +614,11 @@ function matches(name, patterns = []) {
 function phaseParts(phase) {
   return meshes.filter((o) => matches(o.name, phase.parts));
 }
-// Invitación a navegar: píldora "Haz clic" visible hasta la primera interacción del usuario
-// (solo se oculta con gestos reales — selects del código, previews y resize no la tapan).
+// Invitación a navegar: pulsa el botón de la derecha (#next) hasta la primera interacción
+// real del usuario (selects del código, previews y resize no lo apagan).
 function dismissInvite() {
   inviteDismissed = true;
-  $('invite').hidden = true;
+  $('next').classList.remove('inviting');
 }
 function showError(error) {
   $('loading').hidden = false;
@@ -806,6 +806,7 @@ function select(index, { preview = false, instant = false, part = null, focus = 
     target,
     phase: current,
     preview: !!preview,
+    instant: !!instant,
   };
   renderer.shadowMap.needsUpdate = true;
   dirty = true;
@@ -849,11 +850,6 @@ function addNavigation() {
   $('reset').onclick = () => {
     dismissInvite();
     select(0);
-  };
-  const invite = $('invite');
-  invite.onclick = () => {
-    dismissInvite();
-    $('next').click();
   };
   addEventListener('keydown', (e) => {
     if (
@@ -989,7 +985,7 @@ async function boot() {
   }
   $('loading').hidden = true;
   document.body.dataset.status = 'ready';
-  if (!inviteDismissed) $('invite').hidden = false;
+  if (!inviteDismissed) $('next').classList.add('inviting');
   for (const chapter of data.chapters) {
     const article = document.createElement('article');
     article.className = 'chapter';
@@ -1124,10 +1120,19 @@ function resize() {
 new ResizeObserver(resize).observe(canvas.parentElement);
 // Render bajo demanda + caché de sombras: si nada cambia no se pinta (audit FPS 2026-09-07).
 let dirty = true;
+let lastNow = null;
 renderer.setAnimationLoop((now) => {
+  // Paso acotado por frame: las animaciones acumulan tiempo — un frame estancado (GC,
+  // compilación de shaders al cambiar de material transparente) no salta transiciones ni
+  // el fade del agua (sin esto el fade completo se perdía dentro de un frame de ~1 s).
+  const step = lastNow === null ? 0 : Math.min(now - lastNow, 60);
+  lastNow = now;
   let moved = !!transition || !!ghostAnim || !!intro || !!orbit;
   if (transition) {
-    const t = transition.duration ? Math.min(1, (now - transition.start) / transition.duration) : 1;
+    const t = transition.duration
+      ? Math.min(1, (transition.t || 0) + step / transition.duration)
+      : 1;
+    transition.t = t;
     const e = t * t * (3 - 2 * t);
     meshes.forEach((o, i) => o.position.lerpVectors(transition.starts[i], transition.ends[i], e));
     camera.position.lerpVectors(transition.from, transition.to, e);
@@ -1137,7 +1142,11 @@ renderer.setAnimationLoop((now) => {
       transition = null;
       controls.enabled = true;
       // Volver a "Vista general" re-arma el ciclo de cámara (presentación viva por defecto).
-      if (done.phase === 0 && !done.preview && !reduced && !location.hash) {
+      // EXCEPCIÓN crítica: la transición instantánea del arranque (boot select(0, instant))
+      // no debe armar ninguna órbita — la órbita del boot nace SOLO del handoff del arco de
+      // entrada; si arrancaba en paralelo, al terminar el arco el start se reseteaba al 0°
+      // y la cámara saltaba 12° atrás ("teletransporte" reportado por Hermann, 2026-09-08).
+      if (done.phase === 0 && !done.preview && !done.instant && !reduced && !location.hash) {
         orbit = {
           start: now,
           offset: done.to.clone().sub(done.target),
@@ -1147,7 +1156,8 @@ renderer.setAnimationLoop((now) => {
     }
   }
   if (intro) {
-    const t = Math.min(1, (now - intro.start) / 3000);
+    const t = Math.min(1, (intro.t || 0) + step / 3000);
+    intro.t = t;
     const ease = t * t * (3 - 2 * t);
     camera.position
       .copy(intro.offset)
@@ -1162,7 +1172,10 @@ renderer.setAnimationLoop((now) => {
     }
   }
   if (orbit) {
-    const a = ((now - orbit.start) / 1000) * (360 / ORBIT_SECONDS);
+    // El ángulo acumula con el paso acotado: el ciclo avanza continuo incluso con un frame
+    // estancado (y el wrap de 360° es matemático, sin salto).
+    orbit.a = (orbit.a || 0) + (step / 1000) * (360 / ORBIT_SECONDS);
+    const a = orbit.a;
     camera.position
       .copy(orbit.offset)
       .applyAxisAngle(THREE.Object3D.DEFAULT_UP, THREE.MathUtils.degToRad(a))
@@ -1171,7 +1184,8 @@ renderer.setAnimationLoop((now) => {
     moved = true;
   }
   if (ghostAnim) {
-    const t = Math.min(1, (now - ghostAnim.start) / ghostAnim.duration);
+    const t = Math.min(1, (ghostAnim.t || 0) + step / ghostAnim.duration);
+    ghostAnim.t = t;
     const e = t * t * (3 - 2 * t);
     for (const en of ghostAnim.entries) setGhost(en.mesh, en.from + (en.to - en.from) * e);
     if (t === 1) ghostAnim = null;
