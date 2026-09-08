@@ -27,3 +27,15 @@ Progreso ronda 10: los renders van **sin texto** (las cifras viven en la web); l
 Verificar la URL pública con navegación, GLB, logo y nueve imágenes. Después: dominio propio, metadatos para compartir, favicon, página de error y revisión de accesibilidad. Automatizar pruebas y previews al integrar cambios. Versionar fuentes y conservar los masters .blend/4K en un respaldo separado con versión identificable.
 
 Entrega: URL pública, fuente editable, parámetros de revisión, nueve renders, lámina PDF, vídeo y breve guía de uso. Congelar una versión v1 de presentación antes de seguir sumando funciones.
+
+## 5. Recomendación del revisor tras r10c (sistema lluvia/nube CONGELADO)
+
+El revisor aprobó r10c (PASS 01–12) y pidió congelar lluvia/nube — "una nueva iteración tiene más probabilidades de empeorarlo que de mejorarlo". El mayor salto de calidad ahora es que el usuario **entienda el ciclo completo del agua** y **explore el producto directamente**:
+
+1. **Vista "Cómo funciona"**: animación del recorrido del agua sobre el modelo — lluvia → sustrato → drenaje → depósito → bomba → goteo.
+2. **Interacción directa con componentes**: hover/click EC-5, OTT PLS, bomba, rebosaderos, electrónica — que el propio modelo sea la navegación (el lenguaje semántico ya está: pieza → ámbar, tubería/cable → oscuro, guía → verde).
+3. **Transiciones cinematográficas cortas entre fases**: cámara orbitando el mismo producto, no simple cambio de estado.
+4. **Storytelling de la sección inferior**: alternar layouts; las 9 láminas como capítulos reales, no solo galería.
+5. **Cierre de la página**: aplicación arquitectónica / contexto real — una imagen final fuerte que deje claro para qué sirve RainLab.
+
+El 1 es la prioridad del revisor y el que mejor cierra la narrativa del producto; el 3 y el 4 son más baratos que el 1 e impactan al conjunto.

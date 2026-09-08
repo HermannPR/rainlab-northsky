@@ -13,6 +13,10 @@ renders sin texto), se aplicó solo polish y **se congela el sistema lluvia/nube
 
 Este set es el r10c: capturas re-generadas tras ese polish. Verificar que **no hay regresión** respecto a la pasada r10b (01–09 cero lluvia, 11 sobre el módulo, 12 en la esquina del image panel) y que el efecto se siente atmosférico, no protagonista.
 
+### Veredicto del revisor (2026-09-08): r10c APROBADO — sistema congelado
+
+PASS en los 4 ejes de aceptación: visor 01–09 (cero nube/lluvia fuera de overflow), mobile 09 (zona superior limpia), overflow 11 (lluvia sobre el producto, no sobre "Rebosaderos"), scrollytelling 12 (nube y gotas confinadas al panel visual, texto/CTA libres, "la lluvia se descubre, no se impone"), rendrers sin texto horneado. Única observación en 11: la nube es estilizada, no realista — aceptado como consistente con el resto del sitio. El revisor coincide en congelar: **RAIN / CLOUD SYSTEM: STATUS LOCKED** (una nueva iteración tiene más probabilidades de empeorarlo). Su recomendación de siguiente bloque (mayor valor): 1) vista "Cómo funciona" — ciclo del agua sobre el modelo (lluvia → sustrato → drenaje → depósito → bomba → goteo) animado; 2) interacción directa con componentes (hover/click EC-5, OTT PLS, bomba, rebosaderos, electrónica — el modelo como navegación); 3) transiciones cinematográficas cortas entre fases; 4) storytelling de la sección inferior (capítulos reales); 5) cierre de página con aplicación arquitectónica/contexto real.
+
 
 
 ## Qué pasó entre la ronda 10 y esta re-shot
