@@ -1,0 +1,17 @@
+{
+  "fps": 60.141744859230975,
+  "p95": 16.700000000000728,
+  "perf": {
+    "calls": 637,
+    "triangles": 102794,
+    "geometries": 662,
+    "textures": 6,
+    "programs": 15,
+    "pixelRatio": 1,
+    "caps": true,
+    "renderBBox": [
+      1440,
+      1000
+    ]
+  }
+}

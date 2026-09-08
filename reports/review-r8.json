@@ -60,7 +60,7 @@
           "width": 1.5
         },
         "water": {
-          "time": 15.9469,
+          "time": 10.818299999999999,
           "opacity": 0.65,
           "transparent": true,
           "depthWrite": false
@@ -84,7 +84,7 @@
           "width": 1.5
         },
         "water": {
-          "time": 20.163400000000003,
+          "time": 12.7849,
           "opacity": 0.10400000000000002,
           "transparent": true,
           "depthWrite": false
@@ -108,7 +108,7 @@
           "width": 1.5
         },
         "water": {
-          "time": 21.346799999999998,
+          "time": 13.784799999999999,
           "opacity": 0,
           "transparent": true,
           "depthWrite": false
@@ -132,7 +132,7 @@
           "width": 1.5
         },
         "water": {
-          "time": 21.346799999999998,
+          "time": 13.784799999999999,
           "opacity": 0,
           "transparent": true,
           "depthWrite": false

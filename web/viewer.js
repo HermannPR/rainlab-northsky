@@ -882,12 +882,47 @@ function addNavigation() {
     select(e.key === 'Escape' ? 0 : pinned + (e.key === 'ArrowRight' ? 1 : -1));
   });
 }
+// These decorative meshes never move/select independently in presentation.json.
+// Merge by family AND original material, preserving their exact world geometry.
+function batchStaticDetails(model) {
+  model.updateMatrixWorld(true);
+  const inverse = model.matrixWorld.clone().invert();
+  const groups = new Map();
+  model.traverse((mesh) => {
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const family = mesh.name.match(/^RAINLAB_(BARK|ROOT|ROOTLET)_\d/);
+    if (!family) return;
+    // Blender exported identical root materials under hundreds of numbered names.
+    // Compare their actual settings, not generated identity/name.
+    const { uuid, name, metadata, ...settings } = mesh.material.toJSON();
+    const key = family[1] + ':' + JSON.stringify(settings);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(mesh);
+  });
+  for (const objects of groups.values()) {
+    if (objects.length < 2) continue;
+    const geometries = objects.map((mesh) =>
+      mesh.geometry
+        .clone()
+        .applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld)),
+    );
+    const geometry = mergeGeometries(geometries, false);
+    geometries.forEach((g) => g.dispose());
+    if (!geometry) continue;
+    const batch = new THREE.Mesh(geometry, objects[0].material);
+    batch.name = objects[0].name.replace(/\d.*$/, 'BATCH');
+    batch.userData.sourceNames = objects.map((mesh) => mesh.name);
+    objects.forEach((mesh) => mesh.removeFromParent());
+    model.add(batch);
+  }
+}
 async function boot() {
   const response = await fetch('public/presentation.json', { cache: 'no-store' });
   if (!response.ok) throw new Error(`Presentation HTTP ${response.status}`);
   const data = await response.json();
   phases = data.phases;
   root = (await new GLTFLoader().loadAsync('public/rainlab-northsky.glb?rev=review6')).scene;
+  batchStaticDetails(root);
   const palette = {
     bark: 0x765031,
     soil: 0x65462e,
@@ -1198,10 +1233,23 @@ new ResizeObserver(resize).observe(canvas.parentElement);
 // Render bajo demanda + caché de sombras: si nada cambia no se pinta (audit FPS 2026-09-07).
 let dirty = true;
 let lastNow = null;
+let viewerOnscreen = true;
+new IntersectionObserver(
+  ([entry]) => {
+    viewerOnscreen = entry.isIntersecting && entry.intersectionRatio > 0;
+    if (viewerOnscreen) dirty = true;
+  },
+  { threshold: 0.001 },
+).observe($('viewer'));
 let waterShader = null;
 const waterTime = { value: 0 };
 let lastWaterFrame = 0;
 renderer.setAnimationLoop((now) => {
+  if (!viewerOnscreen || document.hidden) {
+    lastNow = null;
+    return;
+  }
+  const geometryChanged = !!transition || !!ghostAnim;
   // Paso acotado por frame: las animaciones acumulan tiempo — un frame estancado (GC,
   // compilación de shaders al cambiar de material transparente) no salta transiciones ni
   // el fade del agua (sin esto el fade completo se perdía dentro de un frame de ~1 s).
@@ -1271,10 +1319,9 @@ renderer.setAnimationLoop((now) => {
     if (t === 1) ghostAnim = null;
   }
   if (controls.update()) moved = true;
-  if (moved) {
-    renderer.shadowMap.needsUpdate = true;
-    dirty = true;
-  }
+  // Camera motion, water normals and emissive pulses cannot change shadow geometry.
+  if (geometryChanged) renderer.shadowMap.needsUpdate = true;
+  if (moved) dirty = true;
   // Pulso amarillo ámbar: respiración sinusoidal suave (~1s); con reduced-motion queda estático (1 render, sin bucle).
   if (pulseParts.length && !reduced) {
     const k = 0.55 + 0.45 * Math.sin(now * 0.006);
@@ -1303,7 +1350,7 @@ renderer.setAnimationLoop((now) => {
   }
   if (!dirty) return;
   dirty = false;
-  if (leaderEnabled && selected.length) {
+  if (leaderEnabled && selected.length && (moved || geometryChanged)) {
     root.updateMatrixWorld(true);
     const bounds = new THREE.Box3();
     guideParts().forEach((o) => bounds.expandByObject(o));
@@ -1320,18 +1367,20 @@ renderer.setAnimationLoop((now) => {
     leaderLine.visible = vis;
     leaderDot.visible = vis;
   }
-  const centre = new THREE.Vector3();
-  for (const mesh of meshes) {
-    if ((mesh.userData.ghostOpacity ?? 1) >= 1) {
-      mesh.renderOrder = mesh.name === 'RAINLAB_WATER' ? 2 : 0;
-      continue;
+  if (moved || geometryChanged) {
+    const centre = new THREE.Vector3();
+    for (const mesh of meshes) {
+      if ((mesh.userData.ghostOpacity ?? 1) >= 1) {
+        mesh.renderOrder = mesh.name === 'RAINLAB_WATER' ? 2 : 0;
+        continue;
+      }
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      centre
+        .copy(mesh.geometry.boundingSphere.center)
+        .applyMatrix4(mesh.matrixWorld)
+        .applyMatrix4(camera.matrixWorldInverse);
+      mesh.renderOrder = 100 + centre.z;
     }
-    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
-    centre
-      .copy(mesh.geometry.boundingSphere.center)
-      .applyMatrix4(mesh.matrixWorld)
-      .applyMatrix4(camera.matrixWorldInverse);
-    mesh.renderOrder = 100 + centre.z;
   }
   renderer.render(scene, camera);
 });
@@ -1409,6 +1458,7 @@ window.rainlab = {
   get perf() {
     const i = renderer.info;
     return {
+      frame: i.render.frame,
       calls: i.render.calls,
       triangles: i.render.triangles,
       geometries: i.memory.geometries,

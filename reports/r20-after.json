@@ -1,0 +1,17 @@
+{
+  "active": {
+    "frame": 111,
+    "calls": 127,
+    "triangles": 102794,
+    "geometries": 454,
+    "textures": 6,
+    "programs": 15,
+    "pixelRatio": 1,
+    "caps": true,
+    "renderBBox": [
+      1440,
+      1000
+    ]
+  },
+  "offscreenFrames": 0
+}
