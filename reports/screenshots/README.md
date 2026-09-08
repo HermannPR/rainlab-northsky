@@ -24,3 +24,7 @@ Cada ronda de feedback genera un set de 10 capturas + un `PROMPT.md` de revisió
 2. Escribir el `PROMPT.md` nuevo en la raíz (plantilla: cambios, qué se espera ver por imagen, ideas de diseño, resultados esperados).
 3. Mover el set anterior (con su PROMPT.md) a `archive/`.
 4. Actualizar esta tabla y el `.gitignore` (ya NO ignora esta carpeta).
+
+## Ronda 8
+
+Set actual: `2026-09-07-r8-connectors/` (con PROMPT propio). Responde al feedback ronda 3 sobre r7. R7 permanece intacta como comparación. Corrige planta, guías y errores de transiciones/materiales; ver `../code-review-r8.md`.

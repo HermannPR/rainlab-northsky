@@ -4,52 +4,89 @@
 // Requiere el servidor en 127.0.0.1:4173 (npm run dev / python -m http.server 4173 -d .) y el check-viewer.cjs verde.
 // VERSIÓN 3 (ronda 2 feedback): 03 = órbita con pulso (verifica que el resalte queda anclado al mover la cámara);
 // 07 = antes/después dot→pulso (misma escena que la ronda 1, sin dot); 02/09 incluyen el pulso en planta/northsky.
-const {chromium}=require('@playwright/test');
-const fs=require('fs');
-(async()=>{
- const dir=process.argv[2]||'';
- const base='../reports/screenshots'+(dir?'/'+dir.replace(/[^a-z0-9\-_]/gi,'') :'');
- fs.mkdirSync(base,{recursive:true});
- const browser=await chromium.launch({headless:true,channel:'chromium',args:['--enable-unsafe-swiftshader']});
- const page=await browser.newPage({viewport:{width:1440,height:1000}});
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
- await page.waitForFunction(()=>document.body.dataset.status==='ready',{timeout:60000});
- const shot=async(name,wait=1200)=>{
-  await page.waitForFunction(()=>!window.rainlab.state.transition);
-  await page.waitForTimeout(wait);
-  await page.screenshot({path:`${base}/${name}.png`});
-  console.log(name);
- };
- const orbit=async(dx,dy,steps=12)=>{ // arrastre para orbitar con damping
-  const box=await page.locator('#scene').boundingBox();
-  const cx=box.x+box.width*.55,cy=box.y+box.height*.45;
-  await page.mouse.move(cx,cy);await page.mouse.down();
-  for(let i=1;i<=steps;i++){await page.mouse.move(cx+dx*(i/steps),cy+dy*(i/steps));await page.waitForTimeout(28);}
-  await page.mouse.up();
- };
- await shot('01-overview',1600);
- await page.evaluate(()=>window.rainlab.select(1));await shot('02-plant');
- // 03: pulso anclado al orbitar (bug resuelto: antes el dot DOM se movía raro)
- await page.evaluate(()=>window.rainlab.select(5,{instant:true,preview:true}));await page.waitForTimeout(300);
- await orbit(260,120);await page.waitForTimeout(900);
- await shot('03-orbit-pulse',250);
- await page.evaluate(()=>window.rainlab.select(3));await shot('04-tank');
- await page.evaluate(()=>window.rainlab.select(5));await shot('05-ec5-ghost');
- await page.evaluate(()=>window.rainlab.select(6));await shot('06-pls-ghost');
- // 07: misma escena que la ronda 1 (07-part-focus) pero con pulso en vez de dot
- await page.evaluate(()=>window.rainlab.select(4,{part:['Bomba de impulsión','Impulsa el agua a través del filtro y la válvula normalmente cerrada hacia el anillo de goteo.']}));await shot('07-pulse-pump');
- await page.keyboard.press('Escape');await page.waitForFunction(()=>!window.rainlab.state.transition);
- await page.locator('#nav-toggle').hover();await page.waitForTimeout(400);
- await page.screenshot({path:`${base}/08-menu-open.png`});console.log('08-menu-open');
- await page.mouse.move(1200,900);
- await page.setViewportSize({width:390,height:844});
- await page.evaluate(()=>window.rainlab.select(1));await shot('09-mobile-plant');
- await page.setViewportSize({width:1440,height:1000});
- await page.evaluate(()=>{window.rainlab.select(0);document.getElementById('documentation').scrollIntoView();});
- await page.waitForFunction(()=>!window.rainlab.state.transition);
- await page.waitForTimeout(1600);
- await page.screenshot({path:`${base}/10-gallery.png`});console.log('10-gallery');
- console.log(JSON.stringify({errors}));
- await browser.close();if(errors.length)process.exitCode=1;
-})().catch(e=>{console.error(e);process.exit(1)});
+const { chromium } = require('@playwright/test');
+const fs = require('fs');
+(async () => {
+  const dir = process.argv[2] || '';
+  const base = '../reports/screenshots' + (dir ? '/' + dir.replace(/[^a-z0-9\-_]/gi, '') : '');
+  fs.mkdirSync(base, { recursive: true });
+  const browser = await chromium.launch({
+    headless: true,
+    channel: 'chromium',
+    args: ['--enable-unsafe-swiftshader'],
+  });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => document.body.dataset.status === 'ready', { timeout: 60000 });
+  const shot = async (name, wait = 1200) => {
+    await page.waitForFunction(() => !window.rainlab.state.transition);
+    await page.waitForTimeout(wait);
+    await page.screenshot({ path: `${base}/${name}.png` });
+    console.log(name);
+  };
+  const orbit = async (dx, dy, steps = 12) => {
+    // arrastre para orbitar con damping
+    const box = await page.locator('#scene').boundingBox();
+    const cx = box.x + box.width * 0.55,
+      cy = box.y + box.height * 0.45;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= steps; i++) {
+      await page.mouse.move(cx + dx * (i / steps), cy + dy * (i / steps));
+      await page.waitForTimeout(28);
+    }
+    await page.mouse.up();
+  };
+  await shot('01-overview', 1600);
+  await page.evaluate(() => window.rainlab.select(1));
+  await shot('02-plant');
+  // 03: pulso anclado al orbitar (bug resuelto: antes el dot DOM se movía raro)
+  await page.evaluate(() => window.rainlab.select(5, { instant: true, preview: true }));
+  await page.waitForTimeout(300);
+  await orbit(260, 120);
+  await page.waitForTimeout(900);
+  await shot('03-orbit-pulse', 250);
+  await page.evaluate(() => window.rainlab.select(3));
+  await shot('04-tank');
+  await page.evaluate(() => window.rainlab.select(5));
+  await shot('05-ec5-ghost');
+  await page.evaluate(() => window.rainlab.select(6));
+  await shot('06-pls-ghost');
+  // 07: misma escena que la ronda 1 (07-part-focus) pero con pulso en vez de dot
+  await page.evaluate(() =>
+    window.rainlab.select(4, {
+      part: [
+        'Bomba de impulsión',
+        'Impulsa el agua a través del filtro y la válvula normalmente cerrada hacia el anillo de goteo.',
+      ],
+    }),
+  );
+  await shot('07-pulse-pump');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !window.rainlab.state.transition);
+  await page.locator('#nav-toggle').hover();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${base}/08-menu-open.png` });
+  console.log('08-menu-open');
+  await page.mouse.move(1200, 900);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.rainlab.select(1));
+  await shot('09-mobile-plant');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(() => {
+    window.rainlab.select(0);
+    document.getElementById('documentation').scrollIntoView();
+  });
+  await page.waitForFunction(() => !window.rainlab.state.transition);
+  await page.waitForTimeout(1600);
+  await page.screenshot({ path: `${base}/10-gallery.png` });
+  console.log('10-gallery');
+  console.log(JSON.stringify({ errors }));
+  await browser.close();
+  if (errors.length) process.exitCode = 1;
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

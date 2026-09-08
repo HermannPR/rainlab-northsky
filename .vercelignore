@@ -3,6 +3,7 @@ node_modules/
 web/app.js
 web/styles.css
 web/check-viewer.cjs
+web/check-review.cjs
 web/screenshots.cjs
 web/perf-audit.cjs
 web/package.json
@@ -10,6 +11,7 @@ web/package-lock.json
 # Los renders 4K originales de la galería quedan locales (deliverables/);
 # en web se sirven las copias optimizadas public/web/*.jpg.
 web/public/*.png
+!web/public/logo.png
 scripts/
 tools/
 setup/

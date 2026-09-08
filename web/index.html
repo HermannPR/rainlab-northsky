@@ -1,17 +1,76 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RainLab Northsky</title><link rel="stylesheet" href="immersive.css?v=review11"></head>
-<body data-status="loading"><main>
-<section id="viewer" aria-label="Explorar RainLab en 3D">
-  <img id="logo" src="public/logo.png?rev=review7" alt="RainLab">
-  <canvas id="scene" aria-label="Modelo 3D. Arrastra para girar; flechas para cambiar de fase."></canvas>
-  <nav id="navigation" aria-label="Fases del producto"><button id="nav-toggle" aria-expanded="false" aria-controls="feature-list">EXPLORAR ↓</button><div id="feature-list"></div></nav>
-  <div id="story" aria-live="polite"><span class="eyebrow" id="story-eyebrow">RainLab · Diseño modular</span><h1 id="product-title">RainLab Northsky</h1><p id="feature-copy">Un jardín conectado con su propia reserva de agua.</p><p id="phase-note"></p></div>
-  <button class="arrow" id="prev" aria-label="Fase anterior">←</button><button class="arrow" id="next" aria-label="Siguiente fase">→</button>
-  <div id="loading" role="status">Preparando la escena…</div>
-  <div class="viewer-footer"><span id="step-count">01 / 09</span><button id="reset">Vista general</button><span class="demo">DEMO · DATOS SINTÉTICOS</span><a href="#documentation">Detalles y aplicaciones ↓</a></div>
-</section>
-<section id="documentation"><div class="doc-heading"><span class="eyebrow">Explorar en detalle</span><h2>De cada pieza<br>al espacio que habita.</h2><p>Recorre el interior, sus componentes y dos propuestas de instalación modular. Abre cada imagen para verla a resolución completa.</p></div><div id="renders"></div></section>
-</main><footer><img class="footer-logo" src="public/logo.png?rev=review7" alt="RainLab"><span>RainLab Northsky · Prototipo digital conceptual. Las escenas de hotel y plaza son propuestas de uso, no instalaciones realizadas.</span></footer>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
-<script>addEventListener('error',function(e){var el=document.getElementById('loading');if(document.body.dataset.status==='loading'){el.hidden=false;el.textContent='No se pudo iniciar la escena. Recarga para intentar de nuevo.';document.body.dataset.status='error';}});</script>
-<script type="module" src="viewer.js?v=review12"></script></body></html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>RainLab Northsky</title>
+    <link rel="stylesheet" href="immersive.css?v=review11" />
+  </head>
+  <body data-status="loading">
+    <main>
+      <section id="viewer" aria-label="Explorar RainLab en 3D">
+        <img id="logo" src="public/logo.png?rev=review7" alt="RainLab" />
+        <canvas
+          id="scene"
+          aria-label="Modelo 3D. Arrastra para girar; flechas para cambiar de fase."
+        ></canvas>
+        <nav id="navigation" aria-label="Fases del producto">
+          <button id="nav-toggle" aria-expanded="false" aria-controls="feature-list">
+            EXPLORAR ↓
+          </button>
+          <div id="feature-list"></div>
+        </nav>
+        <div id="story" aria-live="polite">
+          <span class="eyebrow" id="story-eyebrow">RainLab · Diseño modular</span>
+          <h1 id="product-title">RainLab Northsky</h1>
+          <p id="feature-copy">Un jardín conectado con su propia reserva de agua.</p>
+          <p id="phase-note"></p>
+        </div>
+        <button class="arrow" id="prev" aria-label="Fase anterior">←</button
+        ><button class="arrow" id="next" aria-label="Siguiente fase">→</button>
+        <div id="loading" role="status">Preparando la escena…</div>
+        <div class="viewer-footer">
+          <span id="step-count">01 / 09</span><button id="reset">Vista general</button
+          ><span class="demo">DEMO · DATOS SINTÉTICOS</span
+          ><a href="#documentation">Detalles y aplicaciones ↓</a>
+        </div>
+      </section>
+      <section id="documentation">
+        <div class="doc-heading">
+          <span class="eyebrow">Explorar en detalle</span>
+          <h2>De cada pieza<br />al espacio que habita.</h2>
+          <p>
+            Recorre el interior, sus componentes y dos propuestas de instalación modular. Abre cada
+            imagen para verla a resolución completa.
+          </p>
+        </div>
+        <div id="renders"></div>
+      </section>
+    </main>
+    <footer>
+      <img class="footer-logo" src="public/logo.png?rev=review7" alt="RainLab" /><span
+        >RainLab Northsky · Prototipo digital conceptual. Las escenas de hotel y plaza son
+        propuestas de uso, no instalaciones realizadas.</span
+      >
+    </footer>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script>
+      addEventListener('error', function (e) {
+        var el = document.getElementById('loading');
+        if (document.body.dataset.status === 'loading') {
+          el.hidden = false;
+          el.textContent = 'No se pudo iniciar la escena. Recarga para intentar de nuevo.';
+          document.body.dataset.status = 'error';
+        }
+      });
+    </script>
+    <script type="module" src="viewer.js?v=review13"></script>
+  </body>
+</html>

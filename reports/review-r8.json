@@ -1,0 +1,143 @@
+{
+  "errors": [],
+  "results": [
+    {
+      "viewport": [
+        1440,
+        1000
+      ],
+      "plant": {
+        "left": 682.1820119017691,
+        "right": 1195.7832427690105,
+        "top": 45.31028954379129,
+        "bottom": 567.1673558922635
+      }
+    },
+    {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "plant": {
+        "left": 973.6047991649854,
+        "right": 1538.6805700336863,
+        "top": 39.035713434937655,
+        "bottom": 613.2597211169865
+      }
+    },
+    {
+      "viewport": [
+        1366,
+        768
+      ],
+      "plant": {
+        "left": 692.7845238506563,
+        "right": 1094.6161831350657,
+        "top": 27.758729553733446,
+        "bottom": 436.0958016831904
+      }
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "plant": {
+        "left": 58.44903615927333,
+        "right": 316.3023642129694,
+        "top": 365.34732287784794,
+        "bottom": 626.6646984649271
+      }
+    },
+    {
+      "phase": 0,
+      "audit": {
+        "selectedBounds": null,
+        "guide": {
+          "visible": false,
+          "endpoint": false,
+          "color": "9cc47e",
+          "width": 1.5
+        },
+        "water": {
+          "opacity": 0.65,
+          "transparent": true,
+          "depthWrite": false
+        },
+        "ghostTransition": false
+      }
+    },
+    {
+      "phase": 5,
+      "audit": {
+        "selectedBounds": {
+          "left": 673.2041232072276,
+          "right": 1244.5908953231317,
+          "top": 467.17632187329,
+          "bottom": 594.4724575988338
+        },
+        "guide": {
+          "visible": true,
+          "endpoint": true,
+          "color": "9cc47e",
+          "width": 1.5
+        },
+        "water": {
+          "opacity": 0.10400000000000002,
+          "transparent": true,
+          "depthWrite": false
+        },
+        "ghostTransition": false
+      }
+    },
+    {
+      "phase": 6,
+      "audit": {
+        "selectedBounds": {
+          "left": 916.1413682276354,
+          "right": 997.4270580635483,
+          "top": 203.47404881347086,
+          "bottom": 848.9395821871382
+        },
+        "guide": {
+          "visible": true,
+          "endpoint": true,
+          "color": "9cc47e",
+          "width": 1.5
+        },
+        "water": {
+          "opacity": 0.10400000000000002,
+          "transparent": true,
+          "depthWrite": false
+        },
+        "ghostTransition": false
+      }
+    },
+    {
+      "phase": 4,
+      "audit": {
+        "selectedBounds": {
+          "left": 885.6200935690184,
+          "right": 1045.080515384807,
+          "top": 202.4845363852591,
+          "bottom": 851.8353433336381
+        },
+        "guide": {
+          "visible": true,
+          "endpoint": true,
+          "color": "9cc47e",
+          "width": 1.5
+        },
+        "water": {
+          "opacity": 0.10400000000000002,
+          "transparent": true,
+          "depthWrite": false
+        },
+        "ghostTransition": false
+      }
+    }
+  ],
+  "allNineImagesDecoded": true,
+  "waterRestored": true,
+  "reducedMotion": true
+}

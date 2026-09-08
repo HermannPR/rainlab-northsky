@@ -4,12 +4,18 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "python -m http.server 4173 -d .",
-    "preview": "python -m http.server 4173 -d ."
+    "preview": "python -m http.server 4173 -d .",
+    "test": "node check-viewer.cjs && node check-review.cjs",
+    "screenshots": "node screenshots.cjs",
+    "perf": "node perf-audit.cjs",
+    "format": "prettier --write viewer.js immersive.css index.html \"*.cjs\" package.json public/presentation.json",
+    "format:check": "prettier --check viewer.js immersive.css index.html \"*.cjs\" package.json public/presentation.json"
   },
   "dependencies": {
     "three": "0.180.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0"
+    "@playwright/test": "^1.63.0",
+    "prettier": "3.6.2"
   }
 }

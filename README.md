@@ -10,7 +10,8 @@ La entrega principal prevista es `RainLab_Northsky_v1.blend`. La escena represen
 - JSON maestro: extraído en `config/rainlab_parameters.json`.
 - Imagen conceptual: disponible en `references/1146AE24-B60D-4432-A8E9-E289AC853285.jpeg`.
 - Entorno de producción: Windows, Blender 5.2.1 LTS x64, Codex, GPT-6 Astra y MCP oficial de Blender.
-- Modelo `.blend`, seis renders e informe de aceptación: construidos y verificados desde el archivo reabierto; aceptación 13/13.
+- Modelo editable y nueve renders 4K disponibles localmente, incluidos hotel y plaza. Revision: suelo 320 mm + grava 30 mm. El informe 13/13 corresponde al modelo anterior.
+- Visor y revision de codigo ronda 8: `reports/code-review-r8.md`. Uso y Blender: `QUICK_START.md`.
 
 ## Reanudar desde Windows
 
