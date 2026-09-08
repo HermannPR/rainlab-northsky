@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -80,24 +83,32 @@ let root, phases = [], current = 0, pinned = 0, transition = null, ghostAnim = n
 const meshes = [], raycaster = new THREE.Raycaster();
 let selected = [], pointerStart = null;
 const base = new Map();
-// Línea fina didáctica: pieza enfocada → su ubicación original (feedback de diseño 05/06/07).
-const leaderLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x629a56,transparent:true,opacity:.9,depthTest:false}));l.frustumCulled=false;l.visible=false;scene.add(l);return l;})();
+// Línea fina didáctica: pieza enfocada → su ubicación original (ronda 7: verde claro #9CC47E, grosor 2px + punto en el origen).
+// El ámbar queda exclusivamente para "pieza seleccionada"; verde = relación/origen (feedback ronda-7).
+const leaderLine=(()=>{const g=new LineGeometry();g.setPositions([0,0,0,0,0,0]);const m=new LineMaterial({color:0x9CC47E,transparent:true,opacity:.85,linewidth:2,depthTest:false});m.resolution.set(1,1);const l=new Line2(g,m);l.computeLineDistances();l.frustumCulled=false;l.visible=false;scene.add(l);return l;})();
+const leaderDot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),rg=g.createRadialGradient(32,32,3,32,32,30);rg.addColorStop(0,'rgba(156,196,126,1)');rg.addColorStop(.55,'rgba(156,196,126,.95)');rg.addColorStop(1,'rgba(156,196,126,0)');g.fillStyle=rg;g.fillRect(0,0,64,64);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,opacity:.95}));s.scale.set(.035,.035,1);s.renderOrder=9;s.visible=false;scene.add(s);return s;})();
 const leaderBase=new THREE.Vector3();
-// Resalte de pieza: pulso amarillo ámbar en el emissive del material de las piezas enfocadas (sustituye al focus-dot DOM, que se movía raro al orbitar).
-let pulseParts=[]; // materiales activos: {m, baseEm, baseInt}
-function setPulse(){
+// Resalte de pieza: pulso amarillo ámbar en el emissive del material de las piezas enfocadas
+// (sustituye al focus-dot DOM, que se movía raro al orbitar). Niveles por material (feedback ronda-7):
+// pleno 1.0 (pieza); sutil .28 para hojas/arándanos que acompañan a Northsky; agua solo sutil .2
+// salvo que sea la pieza clicada (evita que el tanque parezca "crema").
+let pulseParts=[]; // materiales activos: {m, baseEm, baseInt, k}
+const SUBTLE_EMIT=/(LEAF|BERRY|CALYX|FRUIT)/;
+function setPulse(focus){
   for(const p of pulseParts){p.m.emissive.setHex(p.baseEm);p.m.emissiveIntensity=p.baseInt;}
   pulseParts=[];
   if(!selected.length)return;
   const seen=new Set();
   for(const o of selected){
+    const isWater=o.name==='RAINLAB_WATER';
+    const k=isWater?(o.name===focus?1:.14):(SUBTLE_EMIT.test(o.name)?.14:1);
     const mats=Array.isArray(o.material)?o.material:[o.material];
     for(const m of mats){
       if(!m||m.emissive===undefined||seen.has(m))continue;
       seen.add(m);
-      pulseParts.push({m,baseEm:m.emissive.getHex(),baseInt:m.emissiveIntensity??1});
+      pulseParts.push({m,baseEm:m.emissive.getHex(),baseInt:m.emissiveIntensity??1,k});
       m.emissive.setHex(0xFFC63F);
-      if(reduced)m.emissiveIntensity=(m.emissiveIntensity??1)*.72;
+      if(reduced)m.emissiveIntensity=(m.emissiveIntensity??1)*.72*k;
     }
   }
 }
@@ -151,7 +162,7 @@ function destination(o, phase) {
   }
   return p;
 }
-function select(index, {preview = false, instant = false, part = null} = {}) {
+function select(index, {preview = false, instant = false, part = null, focus = null} = {}) {
   if(!root || !phases.length) return;
   current = (index + phases.length) % phases.length;
   if(!preview) pinned = current;
@@ -195,14 +206,14 @@ function select(index, {preview = false, instant = false, part = null} = {}) {
     const cam=camera.position.clone(),quat=camera.quaternion.clone();
     camera.position.copy(pos);camera.lookAt(target);camera.updateMatrixWorld(true);
     const v=new THREE.Vector3();
-    for(const e of ghostEntries){if(e.to<1&&!selected.includes(e.mesh)){v.copy(e.mesh.position).project(camera);if(v.x<-.3)e.to=Math.min(e.to,.08);}}
+    for(const e of ghostEntries){if(e.to<1&&!selected.includes(e.mesh)){v.copy(e.mesh.position).project(camera);if(v.x<-.3)e.to=Math.min(e.to,.05);}}
     camera.position.copy(cam);camera.quaternion.copy(quat);camera.updateMatrixWorld(true);
   }
   if(isolating&&selected.length){
     const b=new THREE.Vector3();selected.forEach(o=>b.add(base.get(o)));b.multiplyScalar(1/selected.length);
     leaderBase.copy(b);leaderLine.visible=true;
-  } else leaderLine.visible=false;
-  setPulse();
+  } else {leaderLine.visible=false;leaderDot.visible=false;}
+  setPulse(focus);
   transition={start:performance.now(),duration:instant||reduced?0:1000,starts,ends,from:camera.position.clone(),to:pos,fromTarget:controls.target.clone(),target};
   renderer.shadowMap.needsUpdate=true;dirty=true;
   controls.enabled=false;
@@ -210,7 +221,7 @@ function select(index, {preview = false, instant = false, part = null} = {}) {
 }
 function addNavigation() {
   phases.forEach((phase,index)=>{
-    const b=document.createElement('button');b.textContent=phase.label;
+    const b=document.createElement('button');b.textContent=phase.nav||phase.label;
     b.onclick=()=>{clearTimeout(previewTimer);select(index);$('navigation').classList.remove('open');$('nav-toggle').setAttribute('aria-expanded','false');b.blur();};
     b.onmouseenter=()=>{clearTimeout(previewTimer);previewTimer=setTimeout(()=>select(index,{preview:true}),220);};
     b.onmouseleave=()=>clearTimeout(previewTimer);
@@ -260,10 +271,10 @@ canvas.addEventListener('pointerup',e=>{
   if(!root||!pointerStart||Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>5)return;
   const rect=canvas.getBoundingClientRect();raycaster.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
   const hit=raycaster.intersectObjects(meshes,false).find(h=>h.object.visible&&h.object.name!=='RAINLAB_WATER');
-  if(hit){const i=phases.findIndex((p,i)=>i>0&&matches(hit.object.name,p.parts));if(i>0)select(i,{part:partInfo(hit.object.name)});}
+  if(hit){const i=phases.findIndex((p,i)=>i>0&&matches(hit.object.name,p.parts));if(i>0)select(i,{part:partInfo(hit.object.name),focus:hit.object.name});}
 });
 controls.addEventListener('start',()=>{transition=null;controls.enabled=true;});
-function resize(){const rect=canvas.parentElement.getBoundingClientRect();renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;const mobile=camera.aspect<.8;camera.setViewOffset(rect.width,rect.height,mobile?0:-rect.width*.19,-rect.height*(mobile?.28:.06),rect.width,rect.height);camera.updateProjectionMatrix();if(root)select(current,{instant:true,preview:true});}
+function resize(){const rect=canvas.parentElement.getBoundingClientRect();renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;const mobile=camera.aspect<.8;camera.setViewOffset(rect.width,rect.height,mobile?0:-rect.width*.165,-rect.height*(mobile?.22:.03),rect.width,rect.height);camera.updateProjectionMatrix();leaderLine.material.resolution.set(renderer.domElement.width,renderer.domElement.height);if(root)select(current,{instant:true,preview:true});}
 new ResizeObserver(resize).observe(canvas.parentElement);
 // Render bajo demanda + caché de sombras: si nada cambia no se pinta (audit FPS 2026-09-07).
 let dirty=true;
@@ -274,15 +285,17 @@ renderer.setAnimationLoop(now=>{
   if(controls.update())moved=true;
   if(moved){renderer.shadowMap.needsUpdate=true;dirty=true;}
   // Pulso amarillo ámbar: respiración sinusoidal suave (~1s); con reduced-motion queda estático (1 render, sin bucle).
-  if(pulseParts.length&&!reduced){const k=.55+.45*Math.sin(now*.006);for(const p of pulseParts)p.m.emissiveIntensity=p.baseInt*k;dirty=true;}
+  if(pulseParts.length&&!reduced){const k=.55+.45*Math.sin(now*.006);for(const p of pulseParts)p.m.emissiveIntensity=p.baseInt*p.k*k;dirty=true;}
   if(!dirty)return;dirty=false;
   if(leaderLine.visible&&selected.length){
     const c=new THREE.Vector3();selected.forEach(o=>c.add(o.position));c.multiplyScalar(1/selected.length);
-    const pa=leaderLine.geometry.attributes.position;
-    pa.setXYZ(0,c.x,c.y,c.z);pa.setXYZ(1,leaderBase.x,leaderBase.y,leaderBase.z);pa.needsUpdate=true;
-    leaderLine.visible=c.distanceTo(leaderBase)>.02;
+    leaderLine.geometry.setPositions([c.x,c.y,c.z,leaderBase.x,leaderBase.y,leaderBase.z]);
+    leaderLine.computeLineDistances();
+    leaderDot.position.copy(leaderBase);
+    const vis=c.distanceTo(leaderBase)>.02;
+    leaderLine.visible=vis;leaderDot.visible=vis;
   }
   renderer.render(scene,camera);
 });
-window.rainlab={select,get state(){return {phase:phases[current]?.id,transition:!!transition,selected:selected.map(o=>o.name),meshCount:meshes.length,pulse:pulseParts.length>0,pulseIntensity:pulseParts[0]?.m.emissiveIntensity??null,camera:camera.position.toArray(),target:controls.target.toArray()};},get perf(){const i=renderer.info;return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),caps:renderer.capabilities.isWebGL2,renderBBox:[renderer.domElement.width,renderer.domElement.height]};}};
+window.rainlab={select,get allNames(){return meshes.map(o=>o.name);},screenOf(x,y,z){const v=new THREE.Vector3(x,y,z).project(camera);const r=canvas.getBoundingClientRect();return [Math.round((v.x*.5+.5)*r.width),Math.round((.5-v.y*.5)*r.height)];},get pulseAll(){return pulseParts.map(p=>({k:p.k,baseInt:p.baseInt,name:p.m.name}));},get state(){return {phase:phases[current]?.id,transition:!!transition,selected:selected.map(o=>o.name),meshCount:meshes.length,pulse:pulseParts.length>0,pulseIntensity:pulseParts[0]?.m.emissiveIntensity??null,camera:camera.position.toArray(),target:controls.target.toArray()};},get perf(){const i=renderer.info;return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),caps:renderer.capabilities.isWebGL2,renderBBox:[renderer.domElement.width,renderer.domElement.height]};}};
 boot().catch(showError);

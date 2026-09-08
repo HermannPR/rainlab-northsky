@@ -8,9 +8,9 @@ La entrega principal prevista es `RainLab_Northsky_v1.blend`. La escena represen
 
 - Especificación dimensional completa: disponible.
 - JSON maestro: extraído en `config/rainlab_parameters.json`.
-- Imagen conceptual: pendiente; se espera `references/1146AE24-B60D-4432-A8E9-E289AC853285.jpeg`.
-- Entorno de producción elegido: Windows en MacBook Pro Intel, con Blender 5.2 LTS x64, Codex, GPT-6 Astra y el MCP oficial de Blender.
-- Modelo `.blend`, renders e informe de pruebas: pendientes de construcción y verificación.
+- Imagen conceptual: disponible en `references/1146AE24-B60D-4432-A8E9-E289AC853285.jpeg`.
+- Entorno de producción: Windows, Blender 5.2.1 LTS x64, Codex, GPT-6 Astra y MCP oficial de Blender.
+- Modelo `.blend`, seis renders e informe de aceptación: construidos y verificados desde el archivo reabierto; aceptación 13/13.
 
 ## Reanudar desde Windows
 

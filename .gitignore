@@ -20,5 +20,4 @@ playwright-report/
 .env.*
 !.env.example
 
-# Set de capturas local-temporal para el loop de feedback (se suben manualmente y se borran)
-reports/screenshots/
+# NOTA: los sets de capturas SÍ van al repo (decisión Hermann 2026-09-07): reports/screenshots/ versionado.

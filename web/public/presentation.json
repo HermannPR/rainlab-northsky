@@ -4,6 +4,7 @@
     {
       "id": "overview",
       "label": "RainLab Northsky",
+      "nav": "RainLab",
       "description": "Un jardín modular que recoge agua y la devuelve a la planta mediante riego por goteo. Explora cada pieza con las flechas o desde la barra superior.",
       "target": [
         0,
@@ -21,6 +22,7 @@
     {
       "id": "plant",
       "label": "Northsky y sustrato",
+      "nav": "Northsky + sustrato",
       "description": "Un arándano Northsky sobre sustrato orgánico. El corte revela las raíces y la capa de grava incorporada a esta propuesta visual.",
       "target": [
         -0.05,
@@ -35,6 +37,9 @@
       "parts": [
         "RAINLAB_STEM",
         "RAINLAB_TWIG",
+        "RAINLAB_LEAF",
+        "RAINLAB_BERRY",
+        "RAINLAB_CALYX",
         "RAINLAB_MEDIA_REAR"
       ],
       "minDistance": 1.3,
@@ -44,6 +49,7 @@
     {
       "id": "drainage",
       "label": "Drenaje por capas",
+      "nav": "Drenaje",
       "description": "La vista separa grava, geotextil y soporte; el cassette sale hacia el frente para mostrar cómo se accede al filtro de lluvia.",
       "target": [
         -0.08,
@@ -107,6 +113,7 @@
     {
       "id": "tank",
       "label": "Depósito de agua",
+      "nav": "Depósito",
       "description": "Una reserva integrada bajo el cultivo. En este ejemplo: 200 mm de agua y 82,5 litros brutos. El corte permite ver los equipos dentro del tanque.",
       "target": [
         0,
@@ -127,6 +134,7 @@
     {
       "id": "pump",
       "label": "Bomba y riego",
+      "nav": "Bomba + riego",
       "description": "La bomba se separa del conjunto para mostrar su cuerpo y la salida hacia el circuito de riego. El filtro y la válvula conducen el agua al anillo de goteo.",
       "target": [
         0.3,
@@ -161,6 +169,7 @@
     {
       "id": "ec5",
       "label": "Sensor METER EC-5",
+      "nav": "EC-5",
       "description": "Dos púas miden el contenido volumétrico de agua localmente. La extracción ilustrativa permite observar el sensor y su orientación dentro del sustrato.",
       "target": [
         -0.16,
@@ -189,11 +198,13 @@
           ]
         }
       ],
-      "minDistance": 0.26
+      "minDistance": 0.26,
+      "fitScale": 1.15
     },
     {
       "id": "pls",
       "label": "Sensor de nivel OTT PLS",
+      "nav": "OTT PLS",
       "description": "La sonda mide nivel mediante presión hidrostática. Se muestra fuera de su guía en esta vista de despiece para observar el cuerpo completo sin que lo tape la orilla.",
       "target": [
         0.3,
@@ -230,6 +241,7 @@
     {
       "id": "overflow",
       "label": "Rebosaderos",
+      "nav": "Rebosaderos",
       "description": "Dos recorridos independientes limitan la acumulación de agua. Los niveles de inicio de rebose de esta propuesta son 250 y 275 mm sobre el fondo interior.",
       "target": [
         0,
@@ -252,6 +264,7 @@
     {
       "id": "electronics",
       "label": "Electrónica y desecante",
+      "nav": "Electrónica",
       "description": "La tapa se separa para explicar el acceso al compartimiento técnico. La envolvente electrónica y la caja de desecante son propuestas de espacio, pendientes de equipos definitivos.",
       "target": [
         0.3,
