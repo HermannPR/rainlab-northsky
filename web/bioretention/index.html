@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RainLab · Bioretention</title>
+    <meta
+      name="description"
+      content="RainLab Bioretention: un sistema modular pasivo de biorretención para plazas, terrazas y patios. La lluvia se queda, se filtra y vuelve despacio."
+    />
+    <!-- Sin esto el navegador pide /favicon.ico por su cuenta y se lleva un 404
+         en cada visita. -->
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=studio05" />
+  </head>
+  <body>
+    <a class="skip" href="#explorador">Saltar al contenido</a>
+
+    <header class="topbar">
+      <span class="wordmark">RainLab</span>
+      <nav aria-label="Secciones">
+        <a href="#seccion">Anatomía</a>
+        <a href="#recorrido">El recorrido</a>
+        <a href="#tamanos">Tamaños</a>
+        <a href="#mantenimiento">Mantenimiento</a>
+        <a class="explorer-jump" href="ficha.html">Ficha técnica</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- ── Primera pantalla: el modelo en vivo, con la identidad encima.
+             Abre la página igual que el visor Northsky — el 3D es lo primero
+             que se ve, y el render exterior queda como póster de carga. ── -->
+      <section class="explorer" id="explorador" tabindex="-1">
+        <div class="viewer-stage" id="stage">
+          <canvas
+            id="scene"
+            aria-label="Modelo 3D interactivo del módulo. Arrastra para girar, rueda para acercar."
+          ></canvas>
+          <img
+            class="poster"
+            id="poster"
+            src="assets/exterior.webp"
+            alt=""
+            aria-hidden="true"
+            width="2400"
+            height="1800"
+          />
+
+          <div class="stage-story">
+            <p class="tagline">Biorretención modular pasiva</p>
+            <h1>La lluvia tiene <br />un lugar mejor.</h1>
+            <p class="stage-copy">
+              RainLab recoge el agua de lluvia donde cae, la hace pasar por un sustrato
+              plantado y la almacena temporalmente antes de devolverla de forma regulada
+              al drenaje urbano. Sin bombas, sensores ni suministro eléctrico.
+            </p>
+            <p class="stage-hint">Arrastra para girar · cambia vista y tamaño abajo</p>
+          </div>
+
+          <div class="viewer-status" id="status" role="status">Preparando el modelo…</div>
+
+          <div class="stage-footer">
+            <div class="control-group" role="group" aria-label="Vista">
+              <button type="button" data-view="assembled" aria-pressed="false">Montado</button>
+              <button type="button" data-view="section" aria-pressed="false">Sección</button>
+              <button type="button" data-view="exploded" aria-pressed="true">Explosionado</button>
+            </div>
+            <div class="control-group" role="group" aria-label="Tamaño en el visor">
+              <button type="button" data-model="S" aria-pressed="false">S</button>
+              <button type="button" data-model="M" aria-pressed="true">M</button>
+              <button type="button" data-model="L" aria-pressed="false">L</button>
+            </div>
+            <button type="button" class="reset" id="reset">Restablecer vista</button>
+            <a class="scroll-cue" href="#seccion">Ver cómo funciona ↓</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="studio-intro" id="producto">
+        <div class="studio-heading">
+          <div><p class="tagline">Diseñado alrededor de la lluvia</p><h2>Paisaje e infraestructura <br />en un solo módulo.</h2></div>
+          <p>RainLab integra vegetación y biorretención en una sola pieza. Bajo la superficie plantada, el módulo capta, filtra y almacena temporalmente el agua antes de devolverla al drenaje urbano.</p>
+        </div>
+        <figure class="studio-photo">
+          <img src="assets/exterior.webp" width="2400" height="1800" alt="RainLab en estudio: carcasa antracita, vegetación sin flores y conexiones laterales." loading="lazy" />
+          <figcaption><span>RainLab · Bioretention</span><span>M · 1,20 × 0,80 × 0,60 m</span></figcaption>
+        </figure>
+      </section>
+
+      <!-- ── Render de sección ── -->
+      <section class="band" id="seccion">
+        <div class="band-grid">
+          <div class="band-copy">
+            <p class="tagline">Anatomía</p>
+            <h2>Seis capas <br />en 60 cm de altura.</h2>
+            <p>
+              La vegetación y el sustrato realizan la función biológica. Debajo, las capas
+              de transición y drenaje conducen el agua hacia la cámara inferior, donde se
+              almacena temporalmente antes de su descarga.
+            </p>
+            <ol class="layers" id="layers"></ol>
+          </div>
+          <figure class="band-media">
+            <img
+              src="assets/cutaway.webp"
+              alt="Sección del módulo: vegetación sobre sustrato, capa de transición, grava de drenaje y cámara de almacenamiento con dren perforado."
+              width="1600"
+              height="1200"
+              loading="lazy"
+            />
+          </figure>
+        </div>
+      </section>
+
+      <!-- ── Explosionado ── -->
+      <section class="band band-alt" id="explosionado">
+        <div class="band-grid band-grid-flip">
+          <figure class="band-media" data-scroll-progress>
+            <img
+              src="assets/exploded.webp"
+              alt="Vista explosionada de los componentes desmontables: prefiltro, sustrato, grava, dren perforado, regulador de caudal y tapa de inspección."
+              width="1600"
+              height="1200"
+              loading="lazy"
+            />
+          </figure>
+          <div class="band-copy">
+            <p class="tagline">Componentes</p>
+            <h2>Se extraen <br />sin desmontar.</h2>
+            <p>
+              El prefiltro puede retirarse manualmente y el cartucho regulador se extrae
+              desde la parte superior. Los principales puntos de inspección permanecen
+              accesibles sin desmontar el módulo.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Recorrido del agua ── -->
+      <section class="journey" id="recorrido">
+        <div class="section-head">
+          <p class="tagline">El recorrido del agua</p>
+          <h2>Cómo recorre el agua <br />el módulo.</h2>
+          <p class="section-note">
+            El agua atraviesa ocho etapas desde su ingreso hasta la descarga regulada. El
+            rebosadero funciona de forma independiente como una vía de seguridad cuando el
+            nivel supera la capacidad prevista.
+          </p>
+        </div>
+        <ol class="steps" id="steps"></ol>
+      </section>
+
+      <!-- ── Tamaños ── -->
+      <section class="sizes" id="tamanos">
+        <div class="section-head">
+          <p class="tagline">Configuraciones</p>
+          <h2>Tres tamaños, <br />el mismo sistema.</h2>
+          <p class="section-note">
+            Las dimensiones en planta cambian según la configuración. La altura de 0,60 m
+            y el principio de funcionamiento se mantienen en toda la familia.
+          </p>
+        </div>
+        <div class="segmented" role="group" aria-label="Elegir tamaño de módulo">
+          <span class="segmented-thumb" id="thumb" aria-hidden="true"></span>
+          <button type="button" data-variant="S" aria-pressed="false">
+            S<span class="seg-sub">0,80 × 0,80 m</span>
+          </button>
+          <button type="button" data-variant="M" aria-pressed="true">
+            M<span class="seg-sub">1,20 × 0,80 m</span>
+          </button>
+          <button type="button" data-variant="L" aria-pressed="false">
+            L<span class="seg-sub">1,60 × 1,00 m</span>
+          </button>
+        </div>
+        <dl class="specs" id="specs"></dl>
+        <p class="footnote">
+          Los volúmenes indicados son valores de referencia para comparar configuraciones.
+          La capacidad útil y el caudal de descarga se definirán durante el dimensionamiento
+          hidráulico.
+        </p>
+      </section>
+
+      <!-- ── Modularidad ── -->
+      <section class="band" id="modular">
+        <div class="band-grid">
+          <div class="band-copy">
+            <p class="tagline">Modularidad</p>
+            <h2>Se conectan <br />en línea.</h2>
+            <p>
+              RainLab está diseñado para conectar varias unidades lateralmente y formar
+              configuraciones de mayor longitud. La conexión hidráulica entre módulos
+              forma parte del concepto y permanece pendiente de validación.
+            </p>
+          </div>
+          <figure class="band-media">
+            <img
+              src="assets/connection.webp"
+              alt="Dos módulos RainLab alineados y unidos por su conexión lateral."
+              width="1600"
+              height="593"
+              loading="lazy"
+            />
+          </figure>
+        </div>
+      </section>
+
+      <!-- ── Mantenimiento ── -->
+      <section class="band band-alt" id="mantenimiento">
+        <div class="band-grid band-grid-flip">
+          <figure class="band-media">
+            <img
+              src="assets/maintenance.webp"
+              alt="Vista de mantenimiento: prefiltro levantado y cartucho regulador extraído desde la parte superior."
+              width="1600"
+              height="1200"
+              loading="lazy"
+            />
+          </figure>
+          <div class="band-copy">
+            <p class="tagline">Mantenimiento</p>
+            <h2>Todo se hace <br />desde arriba.</h2>
+            <p>
+              Los principales componentes de servicio son accesibles desde arriba. El
+              prefiltro puede retirarse para limpieza y la tapa superior permite inspeccionar
+              el dren y el regulador de caudal.
+            </p>
+            <ul class="tasks" id="tasks"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Familia + cierre ── -->
+      <section class="family" id="familia">
+        <figure>
+          <img
+            src="assets/family.webp"
+            alt="Los tres tamaños RainLab, S, M y L, alineados a la misma altura."
+            width="2000"
+            height="741"
+            loading="lazy"
+          />
+        </figure>
+        <div class="family-copy">
+          <p class="tagline">La familia</p>
+          <h2>Crece <br />por módulos.</h2>
+          <p>
+            Una unidad puede funcionar de forma independiente o combinarse con otras para
+            adaptarse a espacios de mayor escala. La capacidad del sistema crece añadiendo
+            módulos, sin cambiar el principio de funcionamiento.
+          </p>
+          <p class="cta-row">
+            <a class="btn" href="#explorador">Volver al modelo</a>
+            <a class="btn btn-quiet" href="ficha.html">Ficha técnica</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span class="wordmark">RainLab</span>
+      <p>
+        RainLab Bioretention · Concepto digital. No hay instalaciones realizadas ni
+        prestaciones certificadas. La mezcla vegetal es ilustrativa y la selección
+        final está pendiente.
+      </p>
+    </footer>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/addons/": "./vendor/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="app.js?v=studio08"></script>
+  </body>
+</html>

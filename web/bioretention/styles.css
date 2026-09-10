@@ -1,0 +1,1006 @@
+/* RainLab Bioretention — página de producto.
+
+   Identidad RainLab, fijada por Hermann el 2026-09-07 y registrada en
+   brain (decisions/rainlab-web-visual.md). No inventar una paleta propia:
+   son cinco colores y nada más.
+
+     verde         #486838   color de marca: eyebrows, acentos, enlaces
+     verde oscuro  #284818   contraste fuerte
+     blanco        #F8F8F8   fondo de página
+     marfil        #F8F8E8   fondo alterno
+     carbón        #383838   texto principal
+
+   Tipografía: Manrope variable autoalojada (OFL), la misma del visor
+   Northsky. Sin dependencias externas. */
+
+@font-face {
+  font-family: 'Manrope';
+  src: url('fonts/manrope-variable.ttf') format('truetype');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* La rejilla del visor es oscura: la interfaz que va encima se declara como
+   tal para que los controles nativos y el desplazamiento salgan en claro. */
+html {
+  color-scheme: dark;
+}
+
+:root {
+  --green: #486838;
+  --green-dark: #284818;
+  --white: #f8f8f8;
+  --ivory: #f8f8e8;
+  --carbon: #383838;
+
+  /* Derivados de la paleta, no colores nuevos: mezclas del carbón para
+     texto secundario y de la paleta para las reglas. */
+  --ink-soft: #6b6b6b;
+  --rule: #e0e0d6;
+
+  /* Sobre carbón el verde de marca no contrasta. Es la misma extensión
+     puntual que el visor Northsky ya usa: verde claro sobre fondo oscuro. */
+  --green-light: #9cc47e;
+  --on-carbon-soft: #c9c9c2;
+
+  /* Fondo de escena heredado del visor Northsky. El lienzo es transparente y
+     lo deja ver, así que la rejilla es CSS y no geometría. */
+  --blueprint: #172b3b;
+
+  --max: 1220px;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --section-y: clamp(4.5rem, 11vh, 9rem);
+
+  /* Borde de la columna de contenido. Sobre un elemento que ocupa la ventana
+     entera, coincide con el eje que siguen las secciones de texto: así el
+     visor a sangre y la documentación comparten una sola línea vertical. */
+  --column-inset: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter)));
+
+  --sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--carbon);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--sans);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2.6rem, 7.2vw, 5.2rem);
+}
+h2 {
+  font-size: clamp(2rem, 4.6vw, 3.4rem);
+}
+
+p {
+  margin: 0 0 1.1em;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.skip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(-200%);
+  z-index: 50;
+  background: var(--carbon);
+  color: var(--white);
+  padding: 0.6rem 1rem;
+  transition: transform 0.2s var(--ease);
+}
+.skip:focus {
+  transform: none;
+}
+
+.wrap,
+.topbar,
+main > section > * {
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* El visor de portada sí llega a los bordes: es la única sección a sangre. */
+main > .explorer > * {
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+/* ── Top bar ─────────────────────────────────────────────── */
+
+/* La barra va fija desde el principio y no ocupa sitio: el visor arranca en
+   el borde superior de la ventana. Solo cambia el fondo —flotando sobre el 3D
+   es transparente y, ya en la documentación, translúcida— para que alternar
+   entre ambos estados no desplace el contenido.
+
+   `padding-inline` usa el borde de columna en lugar del ancho máximo, porque
+   la barra sí tiene que cubrir toda la pantalla. */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block: 1.4rem;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-width: none;
+  padding-inline: var(--column-inset);
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition:
+    border-color 0.3s var(--ease),
+    background 0.3s var(--ease);
+}
+body:not(.is-immersive) .topbar {
+  background: color-mix(in srgb, var(--white) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+body:not(.is-immersive) .topbar.is-stuck {
+  border-bottom-color: var(--rule);
+}
+
+/* Sobre el azul de escena la barra pasa a claro, como el resto del visor. */
+body.is-immersive .wordmark,
+body.is-immersive .topbar nav a:hover,
+body.is-immersive .explorer-jump {
+  color: var(--white) !important;
+}
+body.is-immersive .wordmark {
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.55);
+}
+body.is-immersive .topbar nav a {
+  color: rgba(248, 248, 248, 0.75);
+}
+body.is-immersive .topbar nav a:hover {
+  border-bottom-color: var(--green-light);
+}
+body.is-immersive .wordmark::after {
+  background: var(--green-light);
+}
+
+.wordmark {
+  font-family: var(--sans);
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+}
+.wordmark::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 0.45rem;
+  border-radius: 50%;
+  background: var(--green);
+  vertical-align: 0.18em;
+}
+
+.topbar nav {
+  display: flex;
+  gap: clamp(1rem, 2.5vw, 2.2rem);
+  font-size: 0.83rem;
+  letter-spacing: 0.01em;
+}
+.topbar nav a {
+  text-decoration: none;
+  color: var(--ink-soft);
+  padding-block: 0.3rem;
+  border-bottom: 1px solid transparent;
+  transition:
+    color 0.25s var(--ease),
+    border-color 0.25s var(--ease);
+}
+.topbar nav a:hover {
+  color: var(--carbon);
+  border-bottom-color: var(--green);
+}
+.explorer-jump {
+  color: var(--green-dark) !important;
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .topbar nav a:not(.explorer-jump) {
+    display: none;
+  }
+}
+
+/* ── Taglines, buttons ───────────────────────────────────── */
+
+.tagline {
+  font-size: 0.78rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--green-dark);
+  margin: 0 0 1.1rem;
+}
+
+.btn {
+  display: inline-block;
+  padding: 0.8rem 1.5rem;
+  background: var(--carbon);
+  color: var(--white);
+  text-decoration: none;
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--carbon);
+  border-radius: 2px;
+  transition:
+    background 0.25s var(--ease),
+    transform 0.25s var(--ease);
+}
+.btn:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+  transform: translateY(-1px);
+}
+.btn-quiet {
+  background: transparent;
+  color: var(--carbon);
+  border-color: var(--rule);
+}
+.btn-quiet:hover {
+  background: transparent;
+  border-color: var(--carbon);
+  color: var(--carbon);
+}
+
+/* ── CTA y pistas de texto ───────────────────────────────── */
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1.9rem;
+  margin-bottom: 0;
+}
+
+/* Sobre el azul de escena el texto va claro.
+
+   La sombra y el velo no son decorativos, y desde que el módulo va centrado son
+   imprescindibles: la órbita lo deja pasar por detrás del titular y en la vista
+   de apertura —la explosionada— la vegetación le cruza las letras. Una sombra
+   sola separa la tinta de un fondo oscuro, pero no de un objeto más claro que el
+   fondo, y la hierba lo es.
+
+   El velo es del MISMO azul de la escena y se apaga hacia fuera: sobre el vacío
+   no se ve —es el color de debajo— y sobre el módulo oscurece lo justo para que
+   la tinta se lea. Va por detrás del texto y dentro de su contexto de apilado,
+   así que no tapa el lienzo. */
+.stage-story {
+  position: absolute;
+  left: var(--column-inset);
+  top: clamp(5.5rem, 16vh, 9rem);
+  z-index: 2;
+  width: min(30rem, 46vw);
+  pointer-events: none;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
+}
+.stage-story::before {
+  content: '';
+  position: absolute;
+  inset: -3.5rem -9rem -4.5rem -9rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    72% 62% at 28% 42%,
+    rgba(23, 43, 59, 0.94) 0%,
+    rgba(23, 43, 59, 0.78) 42%,
+    rgba(23, 43, 59, 0.34) 72%,
+    rgba(23, 43, 59, 0) 100%
+  );
+}
+body.is-immersive .stage-story {
+  top: clamp(7rem, 21vh, 11rem);
+}
+
+.stage-story h1 {
+  font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+  margin-bottom: 1.1rem;
+  color: var(--white);
+}
+
+.stage-story .tagline,
+.stage-hint {
+  color: var(--green-light);
+}
+
+.stage-copy {
+  color: rgba(248, 248, 248, 0.85);
+  font-size: 1.02rem;
+  max-width: 36ch;
+  margin-bottom: 0;
+}
+
+.stage-hint {
+  margin: 1.2rem 0 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 860px) {
+  .stage-story {
+    left: var(--column-inset);
+    right: var(--column-inset);
+    top: clamp(4.6rem, 12vh, 6.5rem);
+    width: auto;
+  }
+  body.is-immersive .stage-story {
+    top: clamp(5.6rem, 15vh, 7.5rem);
+  }
+  .stage-story h1 {
+    font-size: clamp(2rem, 8.6vw, 2.9rem);
+  }
+  .stage-copy {
+    max-width: 42ch;
+    font-size: 0.95rem;
+  }
+  .stage-hint {
+    display: none;
+  }
+}
+
+/* ── Editorial bands ─────────────────────────────────────── */
+
+.band {
+  padding-block: var(--section-y);
+}
+.band-alt {
+  background: var(--ivory);
+}
+
+.band-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(1.75rem, 6vw, 5rem);
+  align-items: center;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.band-grid-flip {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+
+.band-copy p {
+  color: var(--ink-soft);
+  max-width: 38ch;
+}
+
+.band-media {
+  margin: 0;
+}
+.band-media img {
+  width: 100%;
+  background: var(--ivory);
+  border-radius: 3px;
+}
+
+/* Los seis renders llegan en un lienzo 4:3 con el objeto flotando en el centro y
+   más de un tercio de relleno TRANSPARENTE —medido sobre los PNG: family 63 %,
+   connection 66 %, cutaway 51 %, maintenance 41 %, exterior 38 %, exploded 35 %.
+   El CSS pinta ese hueco de blanco o marfil, así que cada sección arrastraba una
+   banda vacía enorme. La ronda de feedback lo leyó como «exceso de scroll» y
+   sospechó de la animación; era el PNG.
+   Recortar a 16:9 quita casi todo el relleno sin tocar los assets: la ventana
+   [181, 968] px de las 1050 de alto contiene las seis bandas de contenido, y el
+   objeto queda más grande y más asentado, que era la otra mitad de la crítica.
+   El póster del visor queda fuera a propósito: ese sí quiere el objeto entero. */
+.band-media img,
+.studio-photo img,
+.family figure img {
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+  object-position: center 69%;
+}
+
+/* Familia y conexión son los dos únicos que seguían leyéndose como «archivo
+   flotando en su lienzo»: tras el recorte a 16:9 el objeto ocupaba el 52 % y
+   el 47 % del alto de su caja. Se recortaron al alfa real con un 8 % de
+   respiración (ver crop-assets.py), en una caja 27:10 —ancha a propósito,
+   porque el contenido de ambos es una fila de módulos y forzarlo a 16:9
+   devolvería el aire que se quiere quitar—.
+   La caja de aquí acompaña a la relación del archivo: si se dejara en 16:9,
+   `cover` volvería a recortarlos por los lados y cortaría módulos. Ahora el
+   objeto llena el 86 % del alto en familia y el 79 % en conexión. */
+.family figure img,
+#modular .band-media img {
+  aspect-ratio: 27 / 10;
+  object-position: center;
+}
+
+/* El explosionado arranca abierto y se arma con el scroll, como el plano de
+   partes que da nombre al componente. Lo que se mueve es la figura, no las
+   piezas de dentro: son un mapa de bits y no hay nada que separar. */
+.scroll-band {
+  perspective: 1000px;
+  perspective-origin: 50% 40%;
+}
+.scroll-band img {
+  transform-origin: 50% 100%;
+  transform: perspective(1000px) rotateX(calc((1 - var(--p, 0)) * 15deg))
+    translateY(calc((1 - var(--p, 0)) * -36px)) scale(calc(1 + var(--p, 0) * 0.08));
+  will-change: transform;
+}
+/* quieta = ya llegó a su valor y no hay bucle corriendo: se sueltan los recursos
+   de composición. bloqueada = reduced-motion, donde el estado final es el plano. */
+.scroll-band.is-settled:not(.is-armed) img,
+.scroll-band.is-locked img {
+  transform: none;
+  will-change: auto;
+}
+
+/* Sin bucle de animación disponible la figura no puede seguir el scroll, así que
+   se arma al entrar en la ventana y se desarma al salir; el bucle de JS sostiene
+   el valor intermedio mientras está a la vista. */
+.scroll-band.is-locked:not(.is-settled) img {
+  transform: perspective(1000px) rotateX(15deg) translateY(-36px) scale(1.08);
+  transition: transform 0.7s var(--ease);
+}
+
+@media (max-width: 860px) {
+  .band-grid,
+  .band-grid-flip {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .band-grid-flip .band-media {
+    order: 2;
+  }
+}
+
+/* ── Layer list ──────────────────────────────────────────── */
+
+.layers {
+  list-style: none;
+  margin: 1.8rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+.layers li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.88rem;
+}
+.layers .l-name {
+  color: var(--carbon);
+}
+.layers .l-depth {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks {
+  list-style: none;
+  margin: 1.8rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+.tasks li {
+  position: relative;
+  padding: 0.6rem 0 0.6rem 1.5rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.tasks li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1.05rem;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--green);
+  border-radius: 50%;
+}
+
+/* ── Journey ─────────────────────────────────────────────── */
+
+.journey {
+  padding-block: var(--section-y);
+  background: var(--carbon);
+  color: var(--white);
+}
+.journey .section-head {
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.journey .tagline {
+  color: var(--green-light);
+}
+.journey .section-note {
+  color: var(--on-carbon-soft);
+  max-width: 42ch;
+}
+
+.section-head {
+  margin-bottom: clamp(2.5rem, 6vw, 4rem);
+}
+.section-head h2 {
+  margin-bottom: 1.1rem;
+}
+
+.steps {
+  list-style: none;
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+  max-width: var(--max);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0;
+  border-top: 1px solid rgba(248, 248, 232, 0.16);
+}
+.steps li {
+  padding: 1.5rem 1.4rem 1.5rem 0;
+  border-bottom: 1px solid rgba(248, 248, 232, 0.16);
+}
+.step-n {
+  display: block;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  color: var(--green-light);
+  margin-bottom: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.steps h3 {
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-bottom: 0.5rem;
+}
+.steps p {
+  font-size: 0.88rem;
+  color: var(--on-carbon-soft);
+  margin: 0;
+  max-width: 30ch;
+}
+
+/* El rebosadero no es la novena etapa, es una rama de seguridad que se abre
+   desde la cámara: no lleva número, lleva flecha con su origen, y un filete
+   verde la separa de la ruta normal. Va al final de la lista porque la
+   retícula se reparte sola —a 1920 son seis columnas— y meterla entre 07 y 08
+   abriría un hueco en la fila. */
+.steps .step-branch {
+  padding-left: 1.3rem;
+  /* Verde claro y no --green: sobre el carbón de #recorrido el verde oscuro
+     queda por debajo de 1,5:1 y el filete desaparece. Al pasar el puntero el
+     fondo se vuelve marfil y la regla de :hover ya lo cambia al verde oscuro,
+     que es el que contrasta ahí. */
+  border-left: 2px solid var(--green-light);
+}
+.steps .step-branch .step-n {
+  letter-spacing: 0.08em;
+  text-transform: none;
+}
+
+/* ── Sizes ───────────────────────────────────────────────── */
+
+.sizes {
+  padding-block: var(--section-y);
+}
+
+.segmented {
+  position: relative;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  background: var(--ivory);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  margin-bottom: 2.5rem;
+  max-width: var(--max);
+  margin-inline: auto;
+}
+.segmented button {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  padding: 0.75rem 0.5rem;
+  border-radius: 2px;
+  transition: color 0.25s var(--ease);
+}
+.segmented button[aria-pressed='true'] {
+  color: var(--white);
+}
+.seg-sub {
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.segmented-thumb {
+  position: absolute;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  background: var(--carbon);
+  border-radius: 2px;
+  transition:
+    left 0.32s var(--ease),
+    width 0.32s var(--ease);
+  z-index: 0;
+}
+
+.specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+  border-top: 1px solid var(--rule);
+}
+.specs > div {
+  padding: 1.35rem 1rem 1.35rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.specs dt {
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--green-dark);
+  margin-bottom: 0.5rem;
+}
+.specs dd {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.specs dd small {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  margin-top: 0.35rem;
+  letter-spacing: 0.01em;
+}
+
+.footnote {
+  margin: 1.75rem auto 0;
+  padding-inline: var(--gutter);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  max-width: 62ch;
+}
+
+/* ── Visor 3D — primera pantalla ─────────────────────────── */
+
+/* El visor ocupa la ventana completa, como la portada del sitio Northsky, y
+   los capítulos de documentación vienen después. */
+/* Fondo blueprint del visor Northsky, tal cual: una retícula de dos pasos
+   sobre el azul de escena, con un viñeteado radial que hunde las esquinas.
+   Va en CSS y no en la escena porque el lienzo se dibuja transparente. */
+.explorer {
+  position: relative;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+  background-color: var(--blueprint);
+  background-image:
+    radial-gradient(ellipse at 68% 45%, transparent 15%, #101f2dd9 100%),
+    linear-gradient(#89b5d00c 1px, transparent 1px),
+    linear-gradient(90deg, #89b5d00c 1px, transparent 1px),
+    linear-gradient(#89b5d014 1px, transparent 1px),
+    linear-gradient(90deg, #89b5d014 1px, transparent 1px);
+  background-size:
+    auto,
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
+  background-position: center;
+}
+
+.viewer-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+#scene:active {
+  cursor: grabbing;
+}
+
+.poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4%;
+  transition: opacity 0.6s var(--ease);
+  pointer-events: none;
+}
+.poster.is-hidden {
+  opacity: 0;
+}
+
+.viewer-status {
+  position: absolute;
+  left: 50%;
+  bottom: 5.5rem;
+  transform: translateX(-50%);
+  z-index: 3;
+  background: #333537;
+  color: var(--white);
+  font-size: 0.78rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 2px;
+  transition: opacity 0.4s var(--ease);
+}
+.viewer-status[hidden] {
+  display: none;
+}
+.viewer-status.is-error {
+  background: var(--green-dark);
+}
+
+/* Controles y salida a la documentación, anclados al pie del visor. */
+.stage-footer {
+  position: absolute;
+  left: var(--column-inset);
+  right: var(--column-inset);
+  bottom: clamp(1rem, 4vh, 2rem);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+}
+.control-group,
+.reset {
+  background: rgba(51, 53, 55, 0.55);
+  border: 1px solid #5b5d60;
+  backdrop-filter: blur(8px);
+  border-radius: 3px;
+}
+.control-group {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+.control-group button,
+.reset {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 0.84rem;
+  color: rgba(248, 248, 248, 0.8);
+  padding: 0.5rem 0.95rem;
+  border-radius: 2px;
+  transition:
+    background 0.22s var(--ease),
+    color 0.22s var(--ease);
+}
+.control-group button:hover,
+.reset:hover {
+  color: var(--white);
+  background: rgba(248, 248, 248, 0.12);
+}
+.control-group button[aria-pressed='true'] {
+  background: var(--white);
+  color: var(--carbon);
+}
+.reset {
+  padding: 0.5rem 1rem;
+}
+
+.scroll-cue {
+  margin-left: auto;
+  color: var(--white);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 500;
+  border-bottom: 1px solid var(--green-light);
+  padding-bottom: 0.15rem;
+}
+.scroll-cue:hover {
+  color: var(--green-light);
+}
+
+@media (max-width: 700px) {
+  .stage-footer {
+    gap: 0.5rem;
+  }
+  .control-group button,
+  .reset {
+    padding: 0.5rem 0.7rem;
+    font-size: 0.8rem;
+  }
+  /* En móvil el pie deja de ser una fila: los controles se reparten y la
+     salida a documentación baja a su propia línea. */
+  .scroll-cue {
+    margin-left: 0;
+    width: 100%;
+    padding-top: 0.35rem;
+  }
+}
+
+/* ── Family ──────────────────────────────────────────────── */
+
+.family {
+  padding-block: var(--section-y);
+}
+.family figure {
+  margin: 0 auto var(--section-y);
+  max-width: var(--max);
+  padding-inline: var(--gutter);
+}
+.family figure img {
+  width: 100%;
+  background: var(--white);
+  border-radius: 3px;
+}
+.family-copy {
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  max-width: 62ch;
+}
+.family-copy p {
+  color: var(--ink-soft);
+}
+
+/* ── Footer ──────────────────────────────────────────────── */
+
+/* Studio edition: labels stay outside the clean product photographs. */
+.studio-intro { padding-block: var(--section-y); }
+/* `minmax(0, …)` y no `1.4fr` a secas, que es lo que lleva `.band-grid`: un
+   `fr` suelto tiene `auto` por mínimo, así que la columna no baja del ancho de
+   su palabra más larga. Con el titular nuevo, «infraestructura» pedía 214 px y
+   el encabezado se salía 21 px de la pantalla a 390. */
+.studio-heading { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 4rem; align-items: end; margin-bottom: 3rem; }
+.studio-heading > p { max-width: 36ch; color: var(--ink-soft); margin: 0; }
+.studio-photo { margin-block: 0; }
+.studio-photo img { width: 100%; background: #d8dad5; }
+.studio-photo figcaption { display: flex; justify-content: space-between; padding-block: 1rem; color: var(--ink-soft); font-size: .75rem; letter-spacing: .04em; }
+@media (min-width: 1000px) {
+  :root { --max: 1440px; }
+  .band-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr); gap: 3rem; }
+  .band-grid-flip { grid-template-columns: minmax(0, 1.3fr) minmax(0, .8fr); }
+  .band-copy h2 { font-size: clamp(2rem, 3.4vw, 3.4rem); }
+  .band-media { overflow: hidden; border-radius: 4px; }
+}
+/* El realce del recorrido pinta fondo marfil, pero #recorrido es una sección
+   sobre carbón: el número (verde claro), el título (blanco) y el párrafo
+   (gris claro) se quedaban con los colores de sobre-oscuro y el texto
+   desaparecía — alrededor de 1,3:1, ilegible. Los tres cambian juntos, y con
+   los mismos valores de la paleta que usan las secciones claras.
+   `:focus-visible` va con `:hover` aunque las etapas todavía no sean
+   enfocables: el día que lo sean, el teclado verá lo mismo que el puntero. */
+.steps li { transition: border-color .2s, background-color .2s; }
+.steps li:hover,
+.steps li:focus-visible {
+  border-color: var(--green);
+  background: var(--ivory);
+}
+.steps li:hover .step-n,
+.steps li:focus-visible .step-n { color: var(--green-dark); }
+.steps li:hover h3,
+.steps li:focus-visible h3 { color: var(--carbon); }
+.steps li:hover p,
+.steps li:focus-visible p { color: var(--ink-soft); }
+
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 2.5rem var(--gutter) 3.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  align-items: baseline;
+  max-width: var(--max);
+  margin-inline: auto;
+}
+footer p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  max-width: 62ch;
+}
+
+/* ── Reveal on scroll ────────────────────────────────────── */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.7s var(--ease),
+    transform 0.7s var(--ease);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .scroll-band img {
+    transform: none;
+    will-change: auto;
+  }
+}

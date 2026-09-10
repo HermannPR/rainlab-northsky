@@ -1,0 +1,25 @@
+{
+  "brand": "RainLab",
+  "product": "RainLab Bioretention",
+  "version": "v01",
+  "master_variant": "M",
+  "units": "m",
+  "variants": {
+    "S": { "length": 0.8, "width": 0.8, "height": 0.6, "reference_storage_liters": 40 },
+    "M": { "length": 1.2, "width": 0.8, "height": 0.6, "reference_storage_liters": 75 },
+    "L": { "length": 1.6, "width": 1.0, "height": 0.6, "reference_storage_liters": 150 }
+  },
+  "layers": {
+    "freeboard": 0.05,
+    "substrate": 0.28,
+    "transition": 0.01,
+    "gravel": 0.08,
+    "storage_chamber": 0.14,
+    "structural_base": 0.04
+  },
+  "restrictor_variants": ["FLOW_SLOW", "FLOW_MEDIUM", "FLOW_FAST"],
+  "status": {
+    "validation_state": "DEMO",
+    "note": "Cifra de concepto. El volumen de almacenamiento, el caudal y el dimensionado del orificio no son valores de prestación verificados."
+  }
+}

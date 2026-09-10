@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="RainLab">
+  <!-- Solo colores de la paleta del sitio (--green #486838, --ivory #f8f8e8).
+       Es una gota porque el producto es agua de lluvia; la marca solo tiene
+       wordmark y punto, así que este icono es una propuesta y no una pieza de
+       identidad existente: si hay un símbolo propio, este es el que se cambia. -->
+  <rect width="32" height="32" rx="7" fill="#486838"/>
+  <path d="M16 4.8s-7.4 8.5-7.4 13.9a7.4 7.4 0 0 0 14.8 0C23.4 13.3 16 4.8 16 4.8z" fill="#f8f8e8"/>
+</svg>

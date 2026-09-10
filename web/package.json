@@ -7,7 +7,9 @@
     "preview": "python -m http.server 4173 -d .",
     "test": "node check-viewer.cjs && node check-review.cjs && node check-overflow.cjs && node check-intro.cjs",
     "test:warmup": "node check-warmup.cjs",
+    "test:bioretention": "node check-bioretention.cjs",
     "screenshots": "node screenshots.cjs",
+    "screenshots:bioretention": "node shoot-bioretention.cjs && node shoot-detail.cjs",
     "perf": "node perf-audit.cjs",
     "format": "prettier --write viewer.js immersive.css index.html \"*.cjs\" package.json public/presentation.json",
     "format:check": "prettier --check viewer.js immersive.css index.html \"*.cjs\" package.json public/presentation.json"
