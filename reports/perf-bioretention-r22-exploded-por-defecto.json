@@ -1,0 +1,89 @@
+{
+  "label": "r22-exploded-por-defecto",
+  "url": "http://127.0.0.1:4173/bioretention/",
+  "renderer": "ANGLE (AMD, Radeon Pro 560X (0x000067EF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "variants": {
+    "M": {
+      "geom": {
+        "meshes": 54,
+        "visibleMeshes": 51,
+        "triangles": 76180,
+        "calls": 51,
+        "msPerFrame": 0.186,
+        "textures": 0,
+        "geometries": 51
+      },
+      "idle": {
+        "frames": 181,
+        "fps": 60.3,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over33ms": 0
+      },
+      "drag": {
+        "frames": 121,
+        "fps": 60.1,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "over33ms": 0
+      }
+    },
+    "S": {
+      "geom": {
+        "meshes": 54,
+        "visibleMeshes": 51,
+        "triangles": 76920,
+        "calls": 51,
+        "msPerFrame": 0.147,
+        "textures": 0,
+        "geometries": 102
+      },
+      "idle": {
+        "frames": 181,
+        "fps": 60.1,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over33ms": 0
+      },
+      "drag": {
+        "frames": 121,
+        "fps": 60.1,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over33ms": 0
+      }
+    },
+    "L": {
+      "geom": {
+        "meshes": 54,
+        "visibleMeshes": 51,
+        "triangles": 75380,
+        "calls": 51,
+        "msPerFrame": 0.162,
+        "textures": 0,
+        "geometries": 153
+      },
+      "idle": {
+        "frames": 181,
+        "fps": 60.1,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over33ms": 0
+      },
+      "drag": {
+        "frames": 121,
+        "fps": 60.1,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over33ms": 0
+      }
+    }
+  },
+  "errors": []
+}

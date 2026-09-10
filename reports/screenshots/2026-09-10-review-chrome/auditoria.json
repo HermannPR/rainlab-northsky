@@ -1,0 +1,173 @@
+{
+  "chrome": "Chrome/152.0.7977.83",
+  "url": "http://127.0.0.1:4173/bioretention/",
+  "viewport": "1920x1080",
+  "cargaMs": 1175,
+  "cls": 0.0025,
+  "heroe": [
+    {
+      "variante": "M",
+      "modo": "assembled",
+      "modeloIzq": 797,
+      "modeloDer": 1820,
+      "tintaDer": 749,
+      "holgura": 48,
+      "sobra": 85
+    },
+    {
+      "variante": "M",
+      "modo": "section",
+      "modeloIzq": 795,
+      "modeloDer": 1867,
+      "tintaDer": 749,
+      "holgura": 46,
+      "sobra": 38
+    },
+    {
+      "variante": "M",
+      "modo": "exploded",
+      "modeloIzq": 770,
+      "modeloDer": 1544,
+      "tintaDer": 749,
+      "holgura": 21,
+      "sobra": 361
+    },
+    {
+      "variante": "L",
+      "modo": "assembled",
+      "modeloIzq": 794,
+      "modeloDer": 1866,
+      "tintaDer": 749,
+      "holgura": 45,
+      "sobra": 39
+    },
+    {
+      "variante": "L",
+      "modo": "section",
+      "modeloIzq": 794,
+      "modeloDer": 1866,
+      "tintaDer": 749,
+      "holgura": 45,
+      "sobra": 39
+    },
+    {
+      "variante": "L",
+      "modo": "exploded",
+      "modeloIzq": 795,
+      "modeloDer": 1826,
+      "tintaDer": 749,
+      "holgura": 46,
+      "sobra": 79
+    }
+  ],
+  "perf": {
+    "domContentLoaded": 334,
+    "load": 334,
+    "paints": {
+      "first-paint": 488,
+      "first-contentful-paint": 488
+    },
+    "totalRecursos": 13,
+    "totalKb": 0,
+    "porTipo": {
+      "link": {
+        "n": 1,
+        "kb": 0
+      },
+      "img": {
+        "n": 1,
+        "kb": 0
+      },
+      "script": {
+        "n": 6,
+        "kb": 0
+      },
+      "css": {
+        "n": 1,
+        "kb": 0
+      },
+      "fetch": {
+        "n": 3,
+        "kb": 0
+      },
+      "other": {
+        "n": 1,
+        "kb": 0
+      }
+    },
+    "imagenes": [
+      {
+        "src": "exterior.webp",
+        "natural": "2400x1800",
+        "mostrado": "1905x1080",
+        "cargada": true,
+        "alt": "(vacío)"
+      },
+      {
+        "src": "exterior.webp",
+        "natural": "2400x1800",
+        "mostrado": "1312x738",
+        "cargada": true,
+        "alt": "RainLab en estudio: carcasa antracita, vegetación "
+      },
+      {
+        "src": "",
+        "natural": "0x0",
+        "mostrado": "782x440",
+        "cargada": false,
+        "alt": "Sección del módulo: vegetación sobre sustrato, cap"
+      },
+      {
+        "src": "",
+        "natural": "0x0",
+        "mostrado": "782x440",
+        "cargada": false,
+        "alt": "Vista explosionada de los componentes desmontables"
+      },
+      {
+        "src": "",
+        "natural": "0x0",
+        "mostrado": "782x290",
+        "cargada": false,
+        "alt": "Dos módulos RainLab alineados y unidos por su cone"
+      },
+      {
+        "src": "",
+        "natural": "0x0",
+        "mostrado": "782x440",
+        "cargada": false,
+        "alt": "Vista de mantenimiento: prefiltro levantado y cart"
+      },
+      {
+        "src": "",
+        "natural": "0x0",
+        "mostrado": "1312x486",
+        "cargada": false,
+        "alt": "Los tres tamaños RainLab, S, M y L, alineados a la"
+      }
+    ],
+    "encabezados": [
+      "H1 La lluvia tiene un lugar mejor.",
+      "H2 Una pieza de paisaje. Un sistema en su inter",
+      "H2 Seis capas, un solo volumen.",
+      "H2 Lo que se puede sacar, se saca.",
+      "H2 De la lluvia al drenaje urbano.",
+      "H3 Lluvia directa",
+      "H3 Prefiltro",
+      "H3 Vegetación",
+      "H3 Sustrato",
+      "H3 Transición",
+      "H3 Grava de drenaje",
+      "H3 Dren y cámara",
+      "H3 Salida regulada",
+      "H3 Rebosadero",
+      "H2 Tres tamaños, un mismo módulo.",
+      "H2 Dos módulos, una línea.",
+      "H2 Todo el servicio, desde arriba.",
+      "H2 Crece de a un módulo."
+    ]
+  },
+  "consola": [],
+  "peticionesFallidas": [],
+  "httpErrores": []
+}

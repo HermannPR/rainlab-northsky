@@ -1,0 +1,87 @@
+{
+  "tinta": 749,
+  "margen": 54,
+  "ancho": 1920,
+  "informe": [
+    {
+      "etiqueta": "section actual",
+      "izq": 665,
+      "der": 2052,
+      "holguraTexto": -84,
+      "sobraDerecha": -132,
+      "coste": "—"
+    },
+    {
+      "etiqueta": "section retirar camara",
+      "izq": 802,
+      "der": 1920,
+      "holguraTexto": 53,
+      "sobraDerecha": 0,
+      "coste": "x1.228 de distancia"
+    },
+    {
+      "etiqueta": "section sangrar derecha",
+      "izq": 802,
+      "der": 2352,
+      "holguraTexto": 53,
+      "sobraDerecha": -432,
+      "coste": "—"
+    },
+    {
+      "etiqueta": "assembled actual",
+      "izq": 674,
+      "der": 1997,
+      "holguraTexto": -75,
+      "sobraDerecha": -77,
+      "coste": "—"
+    },
+    {
+      "etiqueta": "assembled retirar camara",
+      "izq": 802,
+      "der": 1920,
+      "holguraTexto": 53,
+      "sobraDerecha": 0,
+      "coste": "x1.191 de distancia"
+    },
+    {
+      "etiqueta": "assembled sangrar derecha",
+      "izq": 802,
+      "der": 2286,
+      "holguraTexto": 53,
+      "sobraDerecha": -366,
+      "coste": "—"
+    },
+    {
+      "etiqueta": "exploded actual",
+      "izq": 692,
+      "der": 1652,
+      "holguraTexto": -57,
+      "sobraDerecha": 268,
+      "coste": "—"
+    },
+    {
+      "etiqueta": "exploded retirar camara",
+      "izq": 803,
+      "der": 1834,
+      "holguraTexto": 54,
+      "sobraDerecha": 86,
+      "coste": "x1.000 de distancia"
+    },
+    {
+      "etiqueta": "exploded sangrar derecha",
+      "izq": 803,
+      "der": 1835,
+      "holguraTexto": 54,
+      "sobraDerecha": 85,
+      "coste": "—"
+    },
+    {
+      "etiqueta": "M section (referencia)",
+      "izq": 803,
+      "der": 1874,
+      "holguraTexto": 54,
+      "sobraDerecha": 46,
+      "coste": "—"
+    }
+  ]
+}

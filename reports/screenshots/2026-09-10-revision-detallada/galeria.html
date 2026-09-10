@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RainLab · Renders en alta, con zoom</title>
+    <style>
+      /* Página suelta para revisar los renders uno a uno. Se abre con doble
+         clic, sin servidor: por eso no carga fuentes ni nada de fuera, y por eso
+         los maestros se referencian con ruta relativa. Paleta y tipografía
+         copiadas de la página para que no parezca otra cosa. */
+      :root {
+        --green: #486838;
+        --green-dark: #284818;
+        --ivory: #f8f8e8;
+        --carbon: #383838;
+        --ink-soft: #6b6b6b;
+        --rule: #e0e0d6;
+        --on-carbon-soft: #c9c9c2;
+        --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--ivory);
+        color: var(--carbon);
+        font: 15px/1.6 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      header, main { padding: 2.5rem clamp(1.25rem, 4vw, 4rem); }
+      header { padding-bottom: 0; max-width: 78ch; }
+      h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; margin: 0 0 0.75rem; color: var(--green-dark); }
+      header p { margin: 0 0 0.75rem; }
+      .aviso { color: var(--ink-soft); font-size: 0.9rem; }
+      code { font-size: 0.9em; background: rgba(0,0,0,0.05); padding: 0.1em 0.35em; border-radius: 3px; }
+
+      /* ── Rejilla ── */
+      ul.rejilla {
+        list-style: none; margin: 0; padding: 0;
+        display: grid; gap: 1.25rem;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+      }
+      .tarjeta {
+        background: #fff; border: 1px solid var(--rule); border-radius: 6px;
+        overflow: hidden; display: flex; flex-direction: column;
+      }
+      .tarjeta button {
+        all: unset; display: block; width: 100%; cursor: zoom-in;
+      }
+      .tarjeta button:focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
+      /* El marco del render lleva damero: los seis maestros traen relleno
+         transparente, y sin damero ese relleno se lee como fondo blanco y
+         parece que el objeto está descentrado sin motivo. */
+      .marco {
+        aspect-ratio: 4 / 3; display: block; position: relative;
+        background-color: #f0f0f0;
+        background-image:
+          linear-gradient(45deg, #d8d8d0 25%, transparent 25%, transparent 75%, #d8d8d0 75%),
+          linear-gradient(45deg, #d8d8d0 25%, transparent 25%, transparent 75%, #d8d8d0 75%);
+        background-size: 20px 20px;
+        background-position: 0 0, 10px 10px;
+      }
+      .marco img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .tarjeta figcaption { padding: 0.85rem 1rem 1rem; border-top: 1px solid var(--rule); }
+      .tarjeta strong { display: block; font-size: 1rem; }
+      .tarjeta small { display: block; color: var(--ink-soft); margin-top: 0.3rem; font-size: 0.82rem; }
+
+      /* ── Visor ── */
+      .visor {
+        position: fixed; inset: 0; z-index: 50;
+        background: var(--carbon); color: #fff;
+        display: flex; flex-direction: column;
+      }
+      .visor[hidden] { display: none; }
+      .visor-barra {
+        display: flex; flex-wrap: wrap; gap: 0.75rem 1rem;
+        align-items: center; justify-content: space-between;
+        padding: 0.6rem clamp(0.75rem, 2vw, 1.5rem);
+        background: rgba(0,0,0,0.35); border-bottom: 1px solid rgba(255,255,255,0.12);
+      }
+      .visor-id { min-width: 0; }
+      .visor-id strong { display: block; font-size: 0.98rem; }
+      .visor-id span { color: var(--on-carbon-soft); font-size: 0.8rem; }
+      .mandos { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+      .mandos button, .mandos a {
+        font: inherit; font-size: 0.85rem;
+        color: #fff; background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.2); border-radius: 4px;
+        padding: 0.35rem 0.6rem; cursor: pointer; text-decoration: none;
+      }
+      .mandos button:hover, .mandos a:hover { background: rgba(255,255,255,0.18); }
+      .mandos button:focus-visible, .mandos a:focus-visible { outline: 2px solid #9cc47e; outline-offset: 1px; }
+      .mandos .sep { width: 1px; height: 1.6rem; background: rgba(255,255,255,0.2); margin: 0 0.2rem; }
+      .zoom { min-width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; color: var(--on-carbon-soft); font-size: 0.85rem; }
+      .mandos [aria-pressed="true"] { background: #fff; color: var(--carbon); border-color: #fff; }
+
+      .escena {
+        position: relative; flex: 1; overflow: hidden; touch-action: none;
+        cursor: grab;
+        /* El fondo del escenario se cambia desde la barra: los renders traen
+           alfa, y sobre claro, sobre oscuro y sobre damero se juzga distinto. */
+        background: #262626;
+      }
+      .escena.claro { background: var(--ivory); }
+      .escena.damero {
+        background-color: #f0f0f0;
+        background-image:
+          linear-gradient(45deg, #cfcfc7 25%, transparent 25%, transparent 75%, #cfcfc7 75%),
+          linear-gradient(45deg, #cfcfc7 25%, transparent 25%, transparent 75%, #cfcfc7 75%);
+        background-size: 32px 32px;
+        background-position: 0 0, 16px 16px;
+      }
+      .escena.arrastrando { cursor: grabbing; }
+      .escena img {
+        position: absolute; left: 50%; top: 50%;
+        max-width: none; max-height: none;
+        transform: translate(-50%, -50%);
+        user-select: none; -webkit-user-drag: none;
+        will-change: transform;
+      }
+      .pie {
+        margin: 0; padding: 0.7rem clamp(0.75rem, 2vw, 1.5rem);
+        background: rgba(0,0,0,0.35); border-top: 1px solid rgba(255,255,255,0.12);
+        color: var(--on-carbon-soft); font-size: 0.85rem;
+      }
+      .ayuda { color: rgba(255,255,255,0.5); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Renders en alta, con zoom</h1>
+      <p>
+        Los seis maestros a <strong>3200 × 2400</strong>, tal como salen del
+        <code>.blend</code>. Pulsa cualquiera para abrirlo a pantalla completa:
+        rueda para acercar, arrastra para mover, doble clic para alternar entre
+        ajustar y tamaño real. Flechas para pasar de uno a otro, <code>Esc</code>
+        para salir.
+      </p>
+      <p class="aviso">
+        Estos son los maestros, <strong>sin recortar</strong>: conservan el marco
+        4:3 con su relleno transparente. La página los recorta al vuelo —a 16:9
+        los cuatro primeros, y a 27:10 familia y conexión, al alfa real—; ese
+        relleno es justo el que se midió para quitar el exceso de scroll. El
+        fondo del visor se puede cambiar para ver el alfa.
+      </p>
+      <p class="aviso">
+        Esta página lee los maestros de <code>deliverables/bioretention-web-hires/</code>
+        por ruta relativa: necesita que la carpeta del proyecto esté entera.
+      </p>
+    </header>
+
+    <main>
+      <ul class="rejilla" id="rejilla"></ul>
+    </main>
+
+    <div class="visor" id="visor" hidden role="dialog" aria-modal="true" aria-label="Render ampliado">
+      <div class="visor-barra">
+        <div class="visor-id">
+          <strong id="v-titulo"></strong>
+          <span id="v-meta"></span>
+        </div>
+        <div class="mandos">
+          <button type="button" data-fondo="oscuro" aria-pressed="true" title="Fondo oscuro">Oscuro</button>
+          <button type="button" data-fondo="claro" aria-pressed="false" title="Fondo claro">Claro</button>
+          <button type="button" data-fondo="damero" aria-pressed="false" title="Damero: hace visible la transparencia">Damero</button>
+          <span class="sep"></span>
+          <button type="button" id="v-menos" title="Alejar (−)">−</button>
+          <span class="zoom" id="v-zoom">100 %</span>
+          <button type="button" id="v-mas" title="Acercar (+)">+</button>
+          <button type="button" id="v-ajustar" title="Que quepa entera (0)">Ajustar</button>
+          <button type="button" id="v-uno" title="Un píxel de imagen por píxel de pantalla (1)">100 %</button>
+          <span class="sep"></span>
+          <button type="button" id="v-prev" title="Anterior (←)">←</button>
+          <button type="button" id="v-next" title="Siguiente (→)">→</button>
+          <a id="v-suelto" href="#" target="_blank" rel="noopener" title="Abrir el PNG en una pestaña">PNG ↗</a>
+          <button type="button" id="v-cerrar" title="Cerrar (Esc)">Cerrar ✕</button>
+        </div>
+      </div>
+      <div class="escena" id="v-escena">
+        <img id="v-img" alt="" draggable="false" />
+      </div>
+      <p class="pie">
+        <span id="v-pie"></span>
+        <span class="ayuda"> · rueda: acercar · arrastrar: mover · doble clic: ajustar / 100 %</span>
+      </p>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var RAIZ = '../../../deliverables/bioretention-web-hires/';
+
+        /* El orden es el del recorrido de la página, no el alfabético: así se
+           pasa de uno a otro siguiendo la misma secuencia con la que se leen
+           las secciones. */
+        var RENDERS = [
+          {
+            archivo: 'exterior.png',
+            titulo: 'Exterior en estudio',
+            alt: 'RainLab en estudio: carcasa antracita, vegetación sin flores y conexiones laterales.',
+            meta: 'Póster del héroe · recortado a 16:9 en la página',
+          },
+          {
+            archivo: 'cutaway.png',
+            titulo: 'Sección',
+            alt: 'Sección del módulo: vegetación sobre sustrato, capa de transición, grava de drenaje y cámara de almacenamiento con dren perforado.',
+            meta: 'Sección 02 · recortado a 16:9',
+          },
+          {
+            archivo: 'exploded.png',
+            titulo: 'Explosionado',
+            alt: 'Vista explosionada de los componentes desmontables: prefiltro, sustrato, grava, dren perforado, restringidor y tapa de inspección.',
+            meta: 'Sección 03 · recortado a 16:9',
+          },
+          {
+            archivo: 'maintenance.png',
+            titulo: 'Mantenimiento',
+            alt: 'Vista de mantenimiento: prefiltro levantado y cartucho restringidor extraído desde la parte superior.',
+            meta: 'Sección 06 · recortado a 16:9',
+          },
+          {
+            archivo: 'family.png',
+            titulo: 'La familia',
+            alt: 'Los tres tamaños RainLab, S, M y L, alineados a la misma altura.',
+            meta: 'Sección 07 · recortado a 27:10 al alfa real (63 % era relleno)',
+          },
+          {
+            archivo: 'connection.png',
+            titulo: 'Modularidad',
+            alt: 'Dos módulos RainLab alineados y unidos por su conexión lateral.',
+            meta: 'Sección 05 · recortado a 27:10 al alfa real (66 % era relleno)',
+          },
+        ];
+
+        var rejilla = document.getElementById('rejilla');
+        var visor = document.getElementById('visor');
+        var escena = document.getElementById('v-escena');
+        var img = document.getElementById('v-img');
+        var elTitulo = document.getElementById('v-titulo');
+        var elMeta = document.getElementById('v-meta');
+        var elPie = document.getElementById('v-pie');
+        var elZoom = document.getElementById('v-zoom');
+        var elSuelto = document.getElementById('v-suelto');
+        var elCerrar = document.getElementById('v-cerrar');
+
+        // ── Rejilla ──
+        var abridores = [];
+        RENDERS.forEach(function (r, i) {
+          var li = document.createElement('li');
+          li.className = 'tarjeta';
+
+          var boton = document.createElement('button');
+          boton.type = 'button';
+          boton.setAttribute('aria-label', 'Ampliar: ' + r.titulo);
+
+          var marco = document.createElement('span');
+          marco.className = 'marco';
+          var mini = document.createElement('img');
+          mini.src = RAIZ + r.archivo;
+          mini.alt = r.alt;
+          mini.loading = 'lazy';
+          mini.decoding = 'async';
+          marco.appendChild(mini);
+          boton.appendChild(marco);
+
+          var pie = document.createElement('figcaption');
+          var fuerte = document.createElement('strong');
+          fuerte.textContent = r.titulo;
+          var pequeno = document.createElement('small');
+          pequeno.textContent = r.archivo + ' · 3200 × 2400 · ' + r.meta;
+          pie.appendChild(fuerte);
+          pie.appendChild(pequeno);
+
+          li.appendChild(boton);
+          li.appendChild(pie);
+          rejilla.appendChild(li);
+
+          boton.addEventListener('click', function () { abrir(i); });
+          abridores.push(boton);
+        });
+
+        // ── Visor ──
+        var MIN = 0.05, MAX = 8;
+        var idx = 0, esc = 1, tx = 0, ty = 0, ajuste = 1, pedido = 0;
+
+        function pintar() {
+          img.style.transform =
+            'translate(-50%, -50%) translate(' + tx + 'px, ' + ty + 'px) scale(' + esc + ')';
+          elZoom.textContent = Math.round(esc * 100) + ' %';
+        }
+
+        /* Acerca manteniendo quieto el punto de la pantalla que se le pasa.
+           Sin esto la rueda acerca siempre al centro y hay que perseguir con el
+           arrastre lo que se está mirando, que es justo lo contrario de mirar. */
+        function zoomHacia(nueva, clienteX, clienteY) {
+          nueva = Math.min(MAX, Math.max(MIN, nueva));
+          if (nueva === esc) return;
+          var caja = escena.getBoundingClientRect();
+          var px = clienteX - (caja.left + caja.width / 2);
+          var py = clienteY - (caja.top + caja.height / 2);
+          var k = nueva / esc;
+          tx = px - k * (px - tx);
+          ty = py - k * (py - ty);
+          esc = nueva;
+          pintar();
+        }
+
+        function centro() {
+          var caja = escena.getBoundingClientRect();
+          return [caja.left + caja.width / 2, caja.top + caja.height / 2];
+        }
+
+        // Que la imagen entera quepa en el escenario. La escala 1 es 1:1: un
+        // píxel del maestro por píxel de pantalla.
+        function ajustar() {
+          var caja = escena.getBoundingClientRect();
+          ajuste = Math.min(caja.width / img.naturalWidth, caja.height / img.naturalHeight);
+          esc = ajuste; tx = 0; ty = 0;
+          pintar();
+        }
+
+        function alCargar() {
+          ajustar();
+          pintar();
+        }
+
+        function mostrar(i) {
+          idx = (i + RENDERS.length) % RENDERS.length;
+          var r = RENDERS[idx];
+          elTitulo.textContent = r.titulo;
+          elMeta.textContent = r.archivo + ' · ' + r.meta;
+          elPie.textContent = r.alt;
+          elSuelto.href = RAIZ + r.archivo;
+          img.alt = r.alt;
+
+          /* Se vuelve a poner el encuadre en cuanto la imagen está. Si ya estaba
+             decodificada —lo normal, viene de la rejilla— el suceso de carga no
+             se repite, así que se comprueba a mano; el contador evita que una
+             carga vieja que llegue tarde reencuadre la imagen nueva. */
+          var mio = ++pedido;
+          img.onload = function () { if (mio === pedido) alCargar(); };
+          img.src = RAIZ + r.archivo;
+          if (img.complete && img.naturalWidth) { img.onload = null; alCargar(); }
+        }
+
+        function abrir(i) {
+          visor.hidden = false;
+          document.body.style.overflow = 'hidden';
+          mostrar(i);
+          elCerrar.focus();
+        }
+
+        var ultimoFoco = null;
+        function cerrar() {
+          visor.hidden = true;
+          document.body.style.overflow = '';
+          if (ultimoFoco) ultimoFoco.focus();
+        }
+
+        // Con el visor abierto el tabulador debe quedarse dentro: lo que hay
+        // detrás está tapado y no se puede estar enfocando a ciegas.
+        visor.addEventListener('keydown', function (ev) {
+          if (ev.key !== 'Tab') return;
+          var foco = visor.querySelectorAll('button, a[href]');
+          if (!foco.length) return;
+          var primero = foco[0], ultimo = foco[foco.length - 1];
+          if (ev.shiftKey && document.activeElement === primero) { ev.preventDefault(); ultimo.focus(); }
+          else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primero.focus(); }
+        });
+
+        rejilla.addEventListener('click', function (ev) {
+          var b = ev.target.closest('button');
+          if (b) ultimoFoco = b;
+        }, true);
+        abridores.forEach(function (b) {
+          b.addEventListener('focus', function () { ultimoFoco = b; });
+        });
+
+        document.getElementById('v-mas').addEventListener('click', function () { var c = centro(); zoomHacia(esc * 1.25, c[0], c[1]); });
+        document.getElementById('v-menos').addEventListener('click', function () { var c = centro(); zoomHacia(esc / 1.25, c[0], c[1]); });
+        document.getElementById('v-ajustar').addEventListener('click', ajustar);
+        document.getElementById('v-uno').addEventListener('click', function () { var c = centro(); tx = 0; ty = 0; zoomHacia(1, c[0], c[1]); });
+        document.getElementById('v-prev').addEventListener('click', function () { mostrar(idx - 1); });
+        document.getElementById('v-next').addEventListener('click', function () { mostrar(idx + 1); });
+        elCerrar.addEventListener('click', cerrar);
+
+        document.querySelectorAll('.mandos [data-fondo]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            escena.classList.remove('claro', 'damero');
+            var f = b.dataset.fondo;
+            if (f === 'claro') escena.classList.add('claro');
+            else if (f === 'damero') escena.classList.add('damero');
+            document.querySelectorAll('.mandos [data-fondo]').forEach(function (o) {
+              o.setAttribute('aria-pressed', String(o === b));
+            });
+          });
+        });
+
+        escena.addEventListener('wheel', function (ev) {
+          ev.preventDefault();
+          zoomHacia(esc * Math.exp(-ev.deltaY * 0.0015), ev.clientX, ev.clientY);
+        }, { passive: false });
+
+        var arrastrando = false, ax = 0, ay = 0, ptx = 0, pty = 0;
+        escena.addEventListener('pointerdown', function (ev) {
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          arrastrando = true;
+          ax = ev.clientX; ay = ev.clientY; ptx = tx; pty = ty;
+          escena.classList.add('arrastrando');
+          try { escena.setPointerCapture(ev.pointerId); } catch (e) { /* da igual */ }
+        });
+        escena.addEventListener('pointermove', function (ev) {
+          if (!arrastrando) return;
+          tx = ptx + (ev.clientX - ax);
+          ty = pty + (ev.clientY - ay);
+          pintar();
+        });
+        function soltar(ev) {
+          if (!arrastrando) return;
+          arrastrando = false;
+          escena.classList.remove('arrastrando');
+          try { escena.releasePointerCapture(ev.pointerId); } catch (e) { /* da igual */ }
+        }
+        escena.addEventListener('pointerup', soltar);
+        escena.addEventListener('pointercancel', soltar);
+
+        escena.addEventListener('dblclick', function (ev) {
+          // Alterna entre verla entera y verla al píxel, que es lo que se hace
+          // al revisar: mirar el conjunto y luego ir al detalle.
+          if (Math.abs(esc - 1) < 0.001) ajustar();
+          else { tx = 0; ty = 0; zoomHacia(1, ev.clientX, ev.clientY); }
+        });
+
+        document.addEventListener('keydown', function (ev) {
+          if (visor.hidden) return;
+          var c = centro();
+          switch (ev.key) {
+            case 'Escape': ev.preventDefault(); cerrar(); break;
+            case 'ArrowRight': ev.preventDefault(); mostrar(idx + 1); break;
+            case 'ArrowLeft': ev.preventDefault(); mostrar(idx - 1); break;
+            case '+': case '=': ev.preventDefault(); zoomHacia(esc * 1.25, c[0], c[1]); break;
+            case '-': case '_': ev.preventDefault(); zoomHacia(esc / 1.25, c[0], c[1]); break;
+            case '0': ev.preventDefault(); ajustar(); break;
+            case '1': ev.preventDefault(); tx = 0; ty = 0; zoomHacia(1, c[0], c[1]); break;
+          }
+        });
+
+        // Al girar el ratón sobre el escenario el navegador puede desplazar la
+        // página de detrás; el visor ya la bloquea, pero al redimensionar hay
+        // que reencuadrar o la imagen se queda descuadrada.
+        window.addEventListener('resize', function () {
+          if (visor.hidden) return;
+          var caja = escena.getBoundingClientRect();
+          ajuste = Math.min(caja.width / img.naturalWidth, caja.height / img.naturalHeight);
+        });
+      })();
+    </script>
+  </body>
+</html>
