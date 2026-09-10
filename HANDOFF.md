@@ -1,5 +1,10 @@
 # Handoff para Codex en Windows
 
+> **ESTADO · SUPERADO** — 2026-09-07 · No usar como instrucciones.
+> Es el handoff inicial para construir Northsky, y Northsky ya está terminado. Lo suceden
+> `NEXT_STEPS.md`, `HANDOFF_BIORETENTION_WEBSITE.md` y, como vigente,
+> `HANDOFF_ASTRA_BIORETENTION_REVIEW.md` (2026-09-10). Se conserva como historia del proyecto.
+
 Continúa el proyecto RainLab Northsky desde este repositorio.
 
 Antes de construir:

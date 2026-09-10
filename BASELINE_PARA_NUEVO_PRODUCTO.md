@@ -1,5 +1,9 @@
 # Base de transferencia — RainLab Northsky
 
+> **ESTADO · VIGENTE** — 2026-09-10 · Documento vivo, pero **no es el handoff de trabajo**.
+> Es el punto de partida para **otro producto distinto**, no las tareas en curso. Para lo que hay
+> que hacer ahora mismo, el handoff activo es `HANDOFF_ASTRA_BIORETENTION_REVIEW.md` (2026-09-10).
+
 Fecha de corte: 2026-09-10. Este documento describe lo que existe en el equipo y en el repositorio `rainlab-northsky` para usarlo como punto de partida de **otro producto, otro modelo Blender, otra presentación web y otro dominio**. No presupone que el siguiente producto sea una variante de RainLab.
 
 El resultado actual es un prototipo digital de un módulo de captación pluvial, depósito y riego para un arándano Northsky. Es una presentación de diseño: no es un plano de fabricación, una simulación hidráulica validada, ni un sistema conectado a hardware.

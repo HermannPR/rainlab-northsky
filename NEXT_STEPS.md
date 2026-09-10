@@ -1,5 +1,10 @@
 # RainLab: próximos pasos para cerrar la presentación
 
+> **ESTADO · SUPERADO** — 2026-09-08 · No usar como instrucciones.
+> Era la lista de pendientes de **Northsky**, y esos pendientes ya se ejecutaron (visor con
+> three.js vendorizado, instancias, parada del visor fuera de pantalla). El handoff vigente es
+> `HANDOFF_ASTRA_BIORETENTION_REVIEW.md` (2026-09-10).
+
 Objetivo: una presentación de diseño de producto convincente, fluida y lista para compartir. El concepto sigue siendo un prototipo digital; el acabado visual no sustituye ingeniería ni validación física.
 
 ## 1. Cerrar la calidad del modelo
