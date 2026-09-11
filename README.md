@@ -73,10 +73,17 @@ con la instrumentación EC-5 y OTT PLS representada a partir de sus hojas técni
 ## Cómo está hecho
 
 El `.blend` no se edita a mano: lo genera un script de Blender idempotente, y de
-esa escena salen tanto los renders como los GLB que carga el visor. Un mismo
-exportador produce los tres: los stills se renderizan en Cycles y los modelos se
-exportan a glTF, de modo que lo que se ve en la web es la misma geometría que la
-de las imágenes que tiene al lado.
+esa escena salen tanto los renders como los GLB que carga el visor. Los modelos se
+exportan a glTF y los stills se renderizan desde la misma escena, de modo que lo
+que se ve en el visor es la misma geometría que la de las imágenes que tiene al
+lado.
+
+> **En Bioretention esto no se cumple del todo, y se sabe.** El visor carga GLB
+> exportados de la copia de estudio (`Studio_v02`), con 17.024 triángulos por mata;
+> las fotos de la página salen de la copia base (`v01`), con 2.544–2.992. La página
+> enseña plantas viejas junto a un visor con plantas nuevas. Arreglarlo no es
+> cambiar una ruta —ninguna de las seis cámaras coincide y los stills de estudio son
+> opacos donde la página necesita alfa—, y quedó **fuera del alcance** del cierre.
 
 El visor de Bioretention es autocontenido: lleva three.js vendorizado y no depende
 de ninguna CDN. El de Northsky lo carga desde jsdelivr.
@@ -98,7 +105,7 @@ encuadre y órbita, no sólo que la página cargue:
 cd web
 npm run preview                      # sirve en 4173
 npm test                             # suite de Northsky
-npm run test:bioretention            # 51 comprobaciones del visor de Bioretention
+npm run test:bioretention            # 51 comprobaciones del visor de Bioretention (50 pasan)
 node perf-bioretention.cjs           # triángulos, draw calls y ms/frame por variante
 ```
 
@@ -126,6 +133,32 @@ aprobados para fabricación.
 El informe de aceptación de Bioretention está en
 `reports/bioretention-website-acceptance.md` y el de Northsky en
 `reports/acceptance-tests.md`.
+
+## Cierre de Bioretention — 2026-09-11
+
+**RainLab Bioretention se cierra el 2026-09-11.** Lo publicado es
+<https://bioretention.vercel.app/>, en el commit `dc151bf`. El cierre no añade
+funcionalidad: fija lo que queda dentro y lo que queda fuera.
+
+Queda **fuera de alcance, por decisión y con motivo**, no por olvido:
+
+- **Trabajo móvil** — excluido desde el principio; la página no se diseñó para móvil.
+- **Vídeo horizontal de 30 s** — nunca entró en el alcance acordado.
+- **Moneda de inversión y VPN** — no viene indicada en las láminas de origen. No se
+  inventa un símbolo que la fuente no da.
+- **Diferencia de 9 en la inversión** — la lámina publica 370.665 y el desglose suma
+  370.656. Se conserva el total publicado.
+- **CTA y ficha técnica descargable** — bloqueados por datos que no existen: no hay
+  precio ni rendimiento certificado, y no se fabrican.
+- **Desborde horizontal a 390 px** — la única comprobación roja de la suite. Medida y
+  preexistente; entra con las secciones de costos y selector.
+
+Queda **abierto como cambio futuro**, y no es lo mismo: la vegetación de las fotos no
+es la del visor, como se explica en «Cómo está hecho». Se descubrió midiendo, no es
+deuda antigua.
+
+El registro completo —mediciones, motivos y criterios de cierre— vive en la base de
+conocimiento del proyecto, nodo `rainlab-biorretention-cierre`.
 
 ## Reanudar desde Windows
 
