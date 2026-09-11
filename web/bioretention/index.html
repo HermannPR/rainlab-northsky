@@ -10,19 +10,20 @@
     />
     <!-- Sin esto el navegador pide /favicon.ico por su cuenta y se lleva un 404
          en cada visita. -->
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=studio05" />
-  </head>
+    <link rel="icon" href="assets/rainlab-logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=palette01" />
+      <link rel="stylesheet" href="presentation.css?v=palette01" />
+  <link rel="stylesheet" href="slides.css?v=palette01" /></head>
   <body>
     <a class="skip" href="#explorador">Saltar al contenido</a>
 
     <header class="topbar">
-      <span class="wordmark">RainLab</span>
-      <nav aria-label="Secciones">
+      <span class="wordmark brand-lockup"><img src="assets/rainlab-logo.svg" alt="" width="40" height="40" />RainLab</span>
+      <nav aria-label="Secciones"><button class="present-start" id="present-start" type="button">Presentar &#9655;</button>
         <a href="#seccion">Anatomía</a>
         <a href="#recorrido">El recorrido</a>
         <a href="#tamanos">Tamaños</a>
-        <a href="#mantenimiento">Mantenimiento</a>
+        <a href="#costos">Costos</a><a href="#configurar">Tu proyecto</a>
         <a class="explorer-jump" href="ficha.html">Ficha técnica</a>
       </nav>
     </header>
@@ -35,7 +36,7 @@
         <div class="viewer-stage" id="stage">
           <canvas
             id="scene"
-            aria-label="Modelo 3D interactivo del módulo. Arrastra para girar, rueda para acercar."
+            aria-label="Modelo 3D interactivo del módulo. Arrastra para girar. Usa la rueda para recorrer la p?gina."
           ></canvas>
           <img
             class="poster"
@@ -50,6 +51,7 @@
           <div class="stage-story">
             <p class="tagline">Biorretención modular pasiva</p>
             <h1>La lluvia tiene <br />un lugar mejor.</h1>
+            <p class="brand-slogan" lang="en">Rain them. Water them. Drain them.</p>
             <p class="stage-copy">
               RainLab recoge el agua de lluvia donde cae, la hace pasar por un sustrato
               plantado y la almacena temporalmente antes de devolverla de forma regulada
@@ -255,10 +257,31 @@
           </p>
         </div>
       </section>
+      <section class="business" id="costos" aria-labelledby="business-title">
+        <div class="section-head"><p class="tagline">Viabilidad del proyecto</p><h2 id="business-title">La inversión.<br />El horizonte de crecimiento.</h2><p class="section-note">Costos generales y escenario financiero de la propuesta RainLab. Son proyecciones del proyecto, no precios de los módulos.</p></div>
+        <dl class="business-metrics" id="business-metrics"></dl>
+        <dl class="business-returns"><div><dt>Recuperación de inversión</dt><dd id="business-payback">—</dd></div><div><dt>Tasa interna de retorno</dt><dd id="business-irr">—</dd></div><div><dt>Valor presente neto</dt><dd id="business-npv">—</dd></div></dl>
+        <div class="projection-grid"><div><h3>Proyección a cinco años</h3><p class="chart-legend"><span>Ventas</span><span>Utilidad neta</span></p><div id="projection-chart" aria-hidden="true"></div></div><table class="projection-table"><caption>Ventas y utilidad neta proyectadas · CAD</caption><thead><tr><th>Año</th><th>Ventas</th><th>Utilidad neta</th></tr></thead><tbody id="projection-rows"></tbody></table></div>
+      </section>
+
+      <section class="finder" id="configurar" aria-labelledby="finder-title">
+        <div class="section-head"><p class="tagline">Tu proyecto, tu RainLab</p><h2 id="finder-title">Encuentra el RainLab<br />para tu espacio.</h2><p class="section-note">Selecciona el contexto, explora un tamaño y prepara una ficha para compartir con tu equipo.</p></div>
+        <form id="project-finder">
+          <div class="finder-fields">
+            <label>01 · Tipo de proyecto<select name="project" required><option value="">Seleccionar proyecto</option><option>Hotel</option><option>Edificio de oficinas</option><option>Desarrollo de uso mixto</option><option>Restaurante</option><option>Plaza pública</option><option>Campus corporativo</option></select></label>
+            <fieldset><legend>02 · Espacio</legend><div class="space-options"><label><input type="radio" name="space" value="compact" required /><span><strong>Compacto</strong><small>Accesos y terrazas pequeñas</small></span></label><label><input type="radio" name="space" value="medium" /><span><strong>Mediano</strong><small>Patios y espacios corporativos</small></span></label><label><input type="radio" name="space" value="large" /><span><strong>Amplio</strong><small>Plazas y campus</small></span></label></div></fieldset>
+            <label>03 · Aplicación<select name="application" required><option value="">Seleccionar aplicación</option><option>Acceso / bienvenida</option><option>Borde de terraza</option><option>División de espacios</option><option>Composición de plaza</option></select></label>
+            <div class="finder-pair"><label>Tamaño que quieres explorar<select name="size"><option value="S">S · 0,80 × 0,80 × 0,60 m</option><option value="M" selected>M · 1,20 × 0,80 × 0,60 m</option><option value="L">L · 1,60 × 1,00 × 0,60 m</option></select></label><label>Cantidad de módulos (opcional)<input name="quantity" type="number" min="1" max="10000" step="1" placeholder="Por definir" /></label></div>
+            <label>Superficie disponible, m² (opcional)<input name="area" type="number" min="0.01" step="0.01" placeholder="No se usa para calcular capacidad hidráulica" /></label>
+          </div>
+          <aside class="finder-summary"><p class="tagline">Punto de partida</p><div id="finder-result" hidden aria-live="polite"><h3 id="finder-model"></h3><p id="finder-dimensions"></p><p id="finder-storage"></p><p id="finder-context"></p><a class="btn" id="finder-view" href="#explorador">Ver este tamaño en 3D ↗</a></div><p>El espacio sugiere una escala inicial: compacto → S, mediano → M, amplio → L. Puedes cambiar el tamaño para explorar alternativas.</p><p class="footnote">La selección no sustituye el dimensionamiento hidráulico. Cantidad, vegetación, cargas, instalación y conexión al drenaje se definen para cada proyecto.</p></aside>
+          <fieldset class="finder-contact"><legend>04 · Datos para tu ficha (opcionales)</legend><div class="finder-pair"><label>Nombre<input name="contact" autocomplete="name" maxlength="120" /></label><label>Organización<input name="organization" autocomplete="organization" maxlength="160" /></label></div><label>Correo<input name="email" type="email" autocomplete="email" maxlength="200" /></label><label>Cuéntanos sobre el espacio<textarea name="notes" rows="3" maxlength="2000" placeholder="Ubicación, materiales, acceso, conexión al drenaje…"></textarea></label><p class="footnote">Los datos se incluyen únicamente en el archivo que descargas. No se envían ni se guardan en un servidor.</p><button class="btn" type="submit">Descargar mi selección ↓</button><p id="finder-status" role="status"></p></fieldset>
+        </form>
+      </section>
     </main>
 
     <footer>
-      <span class="wordmark">RainLab</span>
+      <span class="wordmark brand-lockup"><img src="assets/rainlab-logo.svg" alt="" width="40" height="40" />RainLab</span>
       <p>
         RainLab Bioretention · Concepto digital. No hay instalaciones realizadas ni
         prestaciones certificadas. La mezcla vegetal es ilustrativa y la selección
@@ -274,6 +297,7 @@
         }
       }
     </script>
-    <script type="module" src="app.js?v=studio08"></script>
-  </body>
+    <script type="module" src="app.js?v=stable03"></script>
+    <script type="module" src="presentation.js?v=1"></script>
+  <script type="module" src="slides.js?v=1"></script></body>
 </html>

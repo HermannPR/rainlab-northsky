@@ -279,145 +279,11 @@ function setupReveal() {
 
 /* ── Secciones que se arman con el scroll ────────────────── */
 
-// Un solo bucle de scroll para toda la página. Cada sección guarda su progreso
-// ya suavizado y escribe una única custom property; el CSS hace el resto con
-// transform, que se resuelve en el compositor y no provoca recálculo de estilo.
-const scrollBands = [];
-
+// Editorial renders stay stable while scrolling and after it stops.
 function setupScrollBands() {
-  const targets = document.querySelectorAll('[data-scroll-progress]');
-  if (!targets.length) return;
-  // Sin requestAnimationFrame no hay bucle posible: si además falta
-  // IntersectionObserver no hay scroll observado y la figura se queda armada.
-  const animated = !reduceMotion && 'requestAnimationFrame' in window && 'IntersectionObserver' in window;
-
-  targets.forEach((el) => {
-    el.classList.add('scroll-band');
-    const band = { el, top: 0, height: 1, p: 0, target: 0 };
-    if (!animated) {
-      el.classList.add('is-locked');
-      band.p = 1;
-      band.target = 1;
-      el.classList.add('is-settled');
-    }
-    el.style.setProperty('--p', band.p.toFixed(4));
-    scrollBands.push(band);
-  });
-  if (!animated) return;
-
-  let running = false;
-
-  const measure = () => {
-    scrollBands.forEach((band) => {
-      const rect = band.el.getBoundingClientRect();
-      band.top = rect.top + window.scrollY;
-      band.height = Math.max(rect.height, 1);
-    });
-  };
-
-  // 0 cuando la figura asoma por el borde inferior, 1 cuando su centro cruza el
-  // centro de la ventana. Las secciones más altas que la ventana llegan a 1
-  // antes de empezar a salir por arriba, así que terminan de armarse a la vista.
-  const advance = (snap) => {
-    const viewport = window.innerHeight || 1;
-    let moving = false;
-    scrollBands.forEach((band) => {
-      const centre = band.top - window.scrollY + band.height / 2;
-      const raw = (viewport - centre) / (viewport / 2 + band.height / 2);
-      band.target = Math.min(1, Math.max(0, raw));
-      if (snap) {
-        band.p = band.target;
-        band.el.style.setProperty('--p', band.p.toFixed(4));
-        return;
-      }
-      const delta = band.target - band.p;
-      if (Math.abs(delta) < 0.002) {
-        if (band.p !== band.target) {
-          band.p = band.target;
-          band.el.style.setProperty('--p', band.p.toFixed(4));
-        }
-        return;
-      }
-      band.p += delta * 0.16; // aproximación exponencial: resorte sin librería
-      band.el.style.setProperty('--p', band.p.toFixed(4));
-      moving = true;
-    });
-    return moving;
-  };
-
-  const tick = () => {
-    if (advance(false)) {
-      requestAnimationFrame(tick);
-    } else {
-      release();
-    }
-  };
-  // is-armed marca "hay un bucle vivo o va a haberlo". Al soltarla no se puede
-  // usar is-settled como condición: en el instante del scroll la figura todavía
-  // no está quieta y el transform se caería de golpe.
-  const kick = () => {
-    if (running) return;
-    running = true;
-    scrollBands.forEach((band) => {
-      band.el.classList.remove('is-settled');
-      band.el.classList.add('is-armed');
-    });
-    requestAnimationFrame(tick);
-  };
-  const release = () => {
-    running = false;
-    scrollBands.forEach((band) => {
-      band.el.classList.remove('is-armed');
-      band.el.classList.add('is-settled');
-    });
-  };
-  // Solo para las comprobaciones automáticas: la ventana headless no entrega
-  // eventos de scroll ni de carga, así que una captura puede quedarse con el
-  // estado inicial. Aquí no se salta el suavizado, solo el disparo.
-  window.__rainlabNudge = kick;
-
-  // El primer cálculo va sin suavizado: si la página se restaura a media altura,
-  // la figura tiene que aparecer ya armada en su sitio, no animándose sola.
-  measure();
-  advance(true);
-
-  // El scroll y el tamaño de la ventana no se escuchan en todo momento: el
-  // observer los enciende al acercarse la figura y los apaga cuando se queda
-  // atrás y su progreso ya no puede cambiar. Fuera de esa franja no hay trabajo
-  // de scroll en toda la página.
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        const band = scrollBands.find((b) => b.el === entry.target);
-        if (!band) return;
-        if (entry.isIntersecting) {
-          if (!band.on) {
-            band.on = true;
-            window.addEventListener('scroll', kick, { passive: true });
-          }
-          kick();
-        } else if (band.on) {
-          band.on = false;
-          window.removeEventListener('scroll', kick);
-          release();
-        }
-      });
-    },
-    { rootMargin: '35% 0px 35% 0px' }
-  );
-  scrollBands.forEach((band) => io.observe(band.el));
-
-  window.addEventListener('resize', () => {
-    measure();
-    advance(true);
-    kick();
-  });
-  // Las fuentes y las imágenes terminan de cargar después de este cálculo y
-  // mueven la página: sin remedir, el progreso quedaría con medidas viejas.
-  window.addEventListener('load', () => {
-    measure();
-    advance(true);
-    kick();
+  document.querySelectorAll('[data-scroll-progress]').forEach(el => {
+    el.classList.remove('scroll-band', 'is-armed', 'is-settled', 'is-locked');
+    el.style.removeProperty('--p');
   });
 }
 
@@ -639,6 +505,7 @@ class Explorer {
     this.scene.add(fill);
 
     this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.enableZoom = false; // Wheel belongs to page scrolling, including over the model.
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.enablePan = false;
@@ -741,7 +608,7 @@ class Explorer {
 
   async loadNow(variant) {
     const loader = new GLTFLoader();
-    const gltf = await loader.loadAsync(`assets/rainlab-${variant.toLowerCase()}.glb`);
+    const gltf = await loader.loadAsync(`assets/rainlab-${variant.toLowerCase()}.glb?v=substrate02`);
     const root = gltf.scene;
     // El grafo cargado tiene que entrar de verdad en la escena; sin esto el
     // modelo no dibuja nada aunque todas las comprobaciones por conteo pasen.

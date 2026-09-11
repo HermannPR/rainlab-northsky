@@ -1,6 +1,8 @@
 /* Ficha técnica — arma las tablas con los mismos datos de producto que la página principal. */
 
+import { geometry, orificeFlow } from './technical.js?v=1';
 const money = new Intl.NumberFormat('es-ES');
+const number = (n, digits = 2) => new Intl.NumberFormat('es-ES', {minimumFractionDigits: digits, maximumFractionDigits: digits}).format(n);
 
 const FALLBACK = {
   master_variant: 'M',
@@ -31,12 +33,9 @@ const LAYER_NAMES = [
 const STATUS = [
   ['Dimensiones exteriores', 'Definidas'],
   ['Espesor de capas', 'Definidas'],
-  ['Volumen de almacenamiento', 'Cifra de referencia'],
-  ['Diámetro del orificio', 'Pendiente de cálculo'],
-  ['Caudal de salida', 'Pendiente de cálculo'],
-  ['Balance hidráulico entre módulos', 'No validado'],
-  ['Selección vegetal', 'Ilustrativa'],
-  ['Prestaciones certificadas', 'No verificadas'],
+  ['Volumen de cámara', 'Calculado por geometría'],
+  ['Dimensiones del dren', 'Medidas del modelo digital'],
+  ['Caudal por orificio', 'Estimación teórica por escenario'],
 ];
 
 const cm = (m) => money.format(Math.round(m * 100));
@@ -101,5 +100,33 @@ export async function renderSheet() {
         return tr;
       })
     );
+  }
+
+  try {
+    const res = await fetch('data/technical.json?v=1');
+    if (!res.ok) throw new Error('No se pudieron cargar los datos de cálculo.');
+    const g = await res.json();
+    const variants = ['S', 'M', 'L'];
+    const values = variants.map(key => geometry(product.variants[key], product.layers, g));
+    const row = (label, texts) => {const tr = document.createElement('tr'); const th = cell(label, 'th'); th.scope = 'row'; tr.append(th, ...texts.map(t => cell(t))); return tr;};
+    const rows = [
+      ['Superficie de apoyo', v => `${number(v.footprint)} m²`],
+      ['Largo interior', v => `${number(v.innerLength * 1000, 0)} mm`],
+      ['Ancho interior', v => `${number(v.innerWidth * 1000, 0)} mm`],
+      ['Cámara inferior · volumen bruto', v => `${number(v.grossChamberLiters, 1)} L`],
+      ['Agua dibujada · lámina de 90 mm', v => `${number(v.illustratedWaterLiters, 1)} L`],
+      ['Dren · recorrido horizontal', v => `${number(v.drainRun * 1000, 0)} mm`],
+      ['Dren · pendiente geométrica', v => `${number(v.drainSlopePercent)} %`],
+    ];
+    document.querySelector('#sheet-calculations').replaceChildren(...rows.map(([label, fn]) => row(label, values.map(fn))));
+    document.querySelector('#sheet-drain').textContent = `Dren representado: Ø exterior ${number(g.pipe_od * 1000, 0)} mm, pared ${number(g.pipe_wall * 1000, 0)} mm y Ø interior calculado ${number(values[0].pipeID * 1000, 0)} mm. Desnivel de ${number(g.underdrain_drop * 1000, 0)} mm hacia la cámara; ${g.perforation_count} perforaciones de Ø ${number(g.perforation_diameter * 1000, 0)} mm. Son dimensiones de la geometría, no una selección comercial de tubería.`;
+    const head = values[0].head;
+    document.querySelector('#sheet-flow').replaceChildren(...g.scenario_diameters_mm.map(d => {
+      const q = orificeFlow(d / 1000, head, g.discharge_coefficient);
+      return row(`${number(d, 0)} mm`, [`${number(q * 1000, 4)} L/s`, `${number(q * 60000, 2)} L/min`]);
+    }));
+    document.querySelector('#sheet-head').textContent = `H = base + lámina de agua − cota del eje de salida = 40 + 90 − 75 = ${number(head * 1000, 0)} mm. Esta carga es la misma en S, M y L; a igual orificio y carga, el caudal es el mismo, aunque el volumen de cada módulo cambie.`;
+  } catch (error) {
+    document.querySelector('#sheet-calculation-error').textContent = error.message;
   }
 }

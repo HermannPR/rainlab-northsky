@@ -1,0 +1,21 @@
+{
+  "source": "oceánico templado.pdf",
+  "source_pages": [11, 12, 13],
+  "status": "Proyecciones de la presentación; no son precios por módulo ni resultados realizados.",
+  "initial_investment": 370665,
+  "fixed_investment": 46706,
+  "working_capital": 323950,
+  "gross_margin_percent": 54,
+  "payback_years": 2.09,
+  "irr_percent": 65.18,
+  "npv": 1550000,
+  "investment_currency": null,
+  "projection_currency": "CAD",
+  "projection": [
+    {"year": 2027, "sales": 1010000, "net_income": 280000},
+    {"year": 2028, "sales": 1340000, "net_income": 411000},
+    {"year": 2029, "sales": 1730000, "net_income": 573000},
+    {"year": 2030, "sales": 2200000, "net_income": 771000},
+    {"year": 2031, "sales": 2760000, "net_income": 1010000}
+  ]
+}

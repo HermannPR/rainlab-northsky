@@ -1,0 +1,21 @@
+{
+  "wall": 0.012,
+  "service_width": 0.16,
+  "water_depth": 0.09,
+  "pipe_od": 0.044,
+  "pipe_wall": 0.004,
+  "underdrain_drop": 0.008,
+  "underdrain_end_margin": 0.075,
+  "normal_outlet_z": 0.075,
+  "perforation_diameter": 0.009,
+  "perforation_count": 14,
+  "source": "config/rainlab_bioretention_parameters.json / demo_geometry",
+  "scenario_diameters_mm": [
+    4,
+    6,
+    8
+  ],
+  "discharge_coefficient": 0.6,
+  "scenario_status": "Illustrative diameters only; not manufactured or hydraulically sized restrictors",
+  "reference": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100S9AS.txt"
+}

@@ -1,0 +1,48 @@
+.brand-lockup { display: inline-flex; align-items: center; gap: .65rem; }
+.brand-lockup img { width: 40px; height: 40px; border-radius: 6px; object-fit: contain; }
+.business,.finder { padding-block: var(--section-y); }
+.business { background: var(--green-dark); color: var(--ivory); }
+.business .tagline { color: var(--ivory); }
+.business .section-note { color: var(--ivory); }
+.business-metrics,.business-returns { display: grid; gap: 2rem; margin-block: 3rem; }
+.business-metrics { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+.business-returns { grid-template-columns: repeat(3,1fr); }
+.business-metrics > div,.business-returns > div { border-top: 1px solid color-mix(in srgb, var(--ivory) 45%, var(--green-dark)); padding-top: 1.2rem; }
+.business dt { color: var(--ivory); font-size: .85rem; }
+.business dd { margin: .5rem 0 0; font-size: clamp(1.7rem,3vw,3rem); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.business-metrics > div:first-child dd { color: var(--ivory); }
+.projection-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; margin-block: 4rem; }
+.projection-grid h3 { font-size: 1.5rem; }
+.projection-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.projection-table caption { text-align: left; padding-bottom: 1rem; color: var(--ivory); font-size: .85rem; }
+.projection-table th,.projection-table td { text-align: right; border-bottom: 1px solid color-mix(in srgb, var(--ivory) 30%, var(--green-dark)); padding: .8rem .5rem; white-space: nowrap; }
+.projection-table th:first-child,.projection-table td:first-child { text-align: left; }
+.chart-legend { display: flex; gap: 1.5rem; font-size: .8rem; margin-block: 1rem; }
+.chart-legend span::before { content: ''; display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; background: var(--terracotta); }
+.chart-legend span+span::before { background: var(--rain-blue); }
+#projection-chart { display: flex; height: 220px; gap: 1.4rem; padding-bottom: 1.5rem; margin-top: 2rem; }
+.projection-year { flex: 1; display: flex; align-items: end; gap: .3rem; position: relative; }
+.projection-year > span { flex: 1; min-height: 1px; }
+.sales-bar { background: var(--terracotta); }.profit-bar { background: var(--rain-blue); }
+.projection-year small { position: absolute; top: 100%; width: 100%; text-align: center; padding-top: .4rem; color: var(--ivory); }
+#project-finder { display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; margin-top: 3rem; }
+.finder-fields,.finder-contact { display: grid; gap: 1.5rem; }
+.finder label { display: grid; gap: .5rem; font-size: .85rem; }
+.finder input,.finder select,.finder textarea { width: 100%; padding: .85rem; border: 1px solid var(--rule); border-radius: 3px; background: #fff; color: var(--carbon); font: inherit; color-scheme: light; }
+.finder fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.finder legend { font-size: .85rem; margin-bottom: .7rem; }
+.space-options { display: grid; grid-template-columns: repeat(3,1fr); gap: .7rem; }
+.space-options label { position: relative; }
+.space-options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.space-options span { display: block; padding: 1rem .8rem; border: 1px solid var(--rule); border-radius: 3px; cursor: pointer; height: 100%; }
+.space-options small { display: block; margin-top: .5rem; color: var(--ink-soft); }
+.space-options input:checked + span { background: var(--ivory); border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+.space-options input:focus-visible + span { outline: 2px solid var(--green-dark); outline-offset: 3px; }
+.finder-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.finder-summary { background: var(--ivory); padding: 2.5rem; align-self: start; border-top: 3px solid var(--green); }
+.finder-summary h3 { font-size: 2.6rem; margin-bottom: 1.2rem; }
+.finder-summary .btn { margin-block: .5rem 1.5rem; }
+.finder-summary > p { font-size: .88rem; color: var(--ink-soft); }
+.finder-contact { grid-column: 1 / -1; border-top: 1px solid var(--rule) !important; padding-top: 2rem !important; }
+.finder-contact .btn { justify-self: start; cursor: pointer; }
+#finder-status { font-size: .85rem; }

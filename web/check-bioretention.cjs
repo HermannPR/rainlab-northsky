@@ -571,7 +571,7 @@ function check(name, pass, detail) {
   await sheet.goto(`${BASE}${PATHNAME}ficha.html`, { waitUntil: 'networkidle' });
   check('ficha: sizes table filled', (await sheet.locator('#sheet-sizes tr').count()) === 3);
   check('ficha: layers table filled', (await sheet.locator('#sheet-layers tr').count()) === 6);
-  check('ficha: status table filled', (await sheet.locator('#sheet-status tr').count()) === 8);
+  check('ficha: status table filled', (await sheet.locator('#sheet-status tr').count()) === 5);
   check('ficha: no page errors', sheetErrors.length === 0, sheetErrors.join(' | '));
   await sheet.screenshot({ path: path.join(OUT, 'ficha.png'), fullPage: true });
 

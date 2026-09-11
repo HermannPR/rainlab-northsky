@@ -8,11 +8,11 @@
       name="description"
       content="Ficha técnica del concepto RainLab Bioretention: dimensiones, capas, componentes y estado de validación."
     />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=studio05" />
+    <link rel="icon" href="assets/rainlab-logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=palette01" />
     <style>
       .sheet {
-        max-width: 780px;
+        max-width: 980px;
         margin: 0 auto;
         /* La barra superior va fija: el hueco se reserva aquí. */
         padding: 7rem var(--gutter) 5rem;
@@ -71,7 +71,13 @@
         border-radius: 2px;
         padding: 0.15rem 0.5rem;
       }
+      .sheet th[scope="row"] { letter-spacing:0; text-transform:none; font-size:.85rem; }
+      .sheet .formula { padding:1rem 1.3rem; background:var(--ivory); color:var(--carbon); }
+      .sheet details { margin:1rem 0 2rem; }
+      .sheet summary { cursor:pointer; color:var(--green-dark); margin-bottom:1rem; }
+      @media print { .topbar,.back { display:none; } .sheet { padding:0; max-width:none; } .sheet h2 { break-after:avoid; } tr { break-inside:avoid; } }
     </style>
+      <link rel="stylesheet" href="presentation.css?v=palette01" />
   </head>
   <body>
     <header class="topbar">
@@ -80,7 +86,7 @@
     </header>
 
     <main class="sheet">
-      <p class="tagline">Ficha técnica · v01</p>
+      <p class="tagline">Ficha técnica · revisión 11 septiembre 2026</p>
       <h1>RainLab Bioretention</h1>
       <p>
         Sistema modular pasivo de biorretención para plazas, terrazas y patios. El agua
@@ -97,15 +103,15 @@
             <th>Largo</th>
             <th>Ancho</th>
             <th>Alto</th>
-            <th>Vol. referencia</th>
+            <th>Vol. conceptual*</th>
           </tr>
         </thead>
         <tbody id="sheet-sizes"></tbody>
       </table>
       <p>
         <small>
-          Los volúmenes indicados son valores de referencia para comparar configuraciones.
-          No son una capacidad útil verificada.
+          *40, 75 y 150 L son las referencias originales del concepto, no resultados de cálculo.
+          La tabla siguiente distingue estas cifras del volumen geométrico de la cámara.
         </small>
       </p>
 
@@ -126,6 +132,31 @@
         </small>
       </p>
 
+      <h2>Superficies, volúmenes y dren</h2>
+      <p>Calculados a partir de las dimensiones del modelo digital. Las paredes tienen 12 mm y la cámara inferior, 140 mm de altura.</p>
+      <table>
+        <thead><tr><th>Magnitud</th><th>S</th><th>M</th><th>L</th></tr></thead>
+        <tbody id="sheet-calculations"></tbody>
+      </table>
+      <p><small>Volumen bruto: espacio geométrico antes de descontar soportes, tuberías y otros elementos. La lámina de 90 mm es el nivel dibujado en el modelo. Ninguna de estas cifras equivale a capacidad útil de retención ni incluye el agua en los poros del sustrato o la grava.</small></p>
+      <p id="sheet-drain"></p>
+      <details><summary>Cómo se calcularon estos valores</summary>
+        <p>Superficie de apoyo = largo × ancho. Área interior = (largo − 2 × 0,012) × (ancho − 2 × 0,012). Volumen de cámara = área interior × 0,14 × 1.000 L/m³; volumen de agua dibujada = área interior × 0,09 × 1.000.</p>
+        <p>Recorrido horizontal del dren = largo − 0,16/2 − 0,075 m. Pendiente = 0,008 / recorrido × 100. Diámetro interior = 44 − 2 × 4 = 36 mm. Las cotas proceden de la geometría de RainLab, no de un catálogo de tuberías.</p>
+      </details>
+
+      <h2>Salida regulada · estimación de caudal</h2>
+      <p>Comparación de tres orificios hipotéticos de 4, 6 y 8 mm. Permite explicar cómo cambia la descarga; estos diámetros no son los cartuchos definitivos ni corresponden a las etiquetas visuales de flujo del modelo.</p>
+      <table>
+        <thead><tr><th>Orificio supuesto</th><th>Caudal instantáneo</th><th>Equivalente por minuto</th></tr></thead>
+        <tbody id="sheet-flow"></tbody>
+      </table>
+      <p id="sheet-head"></p>
+      <p class="formula">Q = C<sub>d</sub> · (πd²/4) · √(2gH)<br /><small>C<sub>d</sub> = 0,60 · g = 9,81 m/s² · H = 0,055 m · d en metros · Q en m³/s.</small></p>
+      <p><small>Supuestos: orificio de borde vivo totalmente sumergido y descarga libre, sin contrapresión. Se omiten pérdidas adicionales en tuberías, obstrucciones y aporte de agua durante el cálculo. El caudal disminuye al bajar el nivel; no es constante ni permite deducir un tiempo real de vaciado. El diámetro de fabricación exige una lluvia de diseño, superficie aportante, caudal admisible y pruebas del conjunto.</small></p>
+      <p><small>Referencia del método: <a href="https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100S9AS.txt" target="_blank" rel="noopener noreferrer">EPA · SWMM, volumen II, §6.2, ecuación 6-3</a>. La fórmula respalda el método; no certifica RainLab.</small></p>
+      <p id="sheet-calculation-error" role="status"></p>
+
       <h2>Componentes</h2>
       <ul>
         <li>Depósito de borde recto, con base estructural y marco perimetral.</li>
@@ -139,7 +170,7 @@
         <li>Conexión lateral entre módulos, con boca ciega cuando no se usa.</li>
       </ul>
 
-      <h2>Estado de validación</h2>
+      <h2>Alcance de los datos</h2>
       <table>
         <thead>
           <tr>
@@ -152,8 +183,9 @@
       <p>
         <small>
           Este documento describe un concepto digital. No hay instalaciones construidas ni
-          prestaciones certificadas. La selección vegetal definitiva y el dimensionado
-          hidráulico están pendientes.
+          prestaciones certificadas. La vegetación mostrada es ilustrativa. El balance entre
+          módulos, la capacidad útil, la carga estructural y el dimensionamiento hidráulico
+          requieren datos de instalación y ensayos; no se les asignan cifras en esta ficha.
         </small>
       </p>
 
@@ -161,7 +193,7 @@
     </main>
 
     <script type="module">
-      import { renderSheet } from './sheet.js';
+      import { renderSheet } from './sheet.js?v=calculations01';
       renderSheet();
     </script>
   </body>
